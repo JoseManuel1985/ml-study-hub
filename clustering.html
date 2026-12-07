@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clustering: K-Means, Jerárquico y DBSCAN (ML05) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML05 · No Supervisado</span>
+          <span class="badge badge-secondary">Clustering</span>
+        </div>
+        <h1>Clustering: K-Means, Jerárquico y DBSCAN</h1>
+        <p class="lead">
+          En aprendizaje no supervisado <strong>no hay variable objetivo <code>y</code></strong>. El objetivo del clustering es descubrir grupos naturales (clústeres) donde los elementos de un mismo grupo se parezcan mucho entre sí.
+        </p>
+      </div>
+
+      <h2>1. Los 3 Algoritmos Principales</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">🎯 K-Means</div>
+          <p class="card-desc">Divide los datos en <strong>K grupos</strong> alrededor de un <strong>centroide</strong>. Rápido y escalable, pero exige elegir K de antemano, asume grupos redondeados y es sensible a outliers.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">🌲 Clustering Jerárquico</div>
+          <p class="card-desc">Construye un árbol (<strong>dendrograma</strong>) fusionando puntos de abajo arriba (<code>AgglomerativeClustering</code>). No exige K previo, pero escala mal con muchos datos y no tiene <code>.predict()</code>.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">🫧 DBSCAN</div>
+          <p class="card-desc">Agrupa por <strong>densidad</strong> (<code>eps</code> y <code>min_samples</code>). Detecta formas arbitrarias (lunas, espirales) y marca los puntos aislados como <strong>ruido (-1)</strong>.</p>
+        </div>
+      </div>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">⚠️ Requisito común: ¡Escalar siempre!</div>
+        Los tres algoritmos miden distancias entre puntos. Si no aplicas <code>StandardScaler()</code> antes, la variable con números más grandes (ej. ingresos en €) dominará por completo el agrupamiento.
+      </div>
+
+      <h2>🧪 Laboratorio Interactivo 2D: K-Means vs DBSCAN</h2>
+      <p>Compara cómo <strong>K-Means</strong> parte los datos en zonas rectas alrededor de centroides mientras que <strong>DBSCAN</strong> sigue la densidad y detecta el ruido (puntos grises <code>-1</code>). ¡Prueba el dataset de <em>Dos Lunas</em> con ambos algoritmos!</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🫧 Simulador de Clustering en Vivo</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="cl-ds">Dataset:</label>
+            <select id="cl-ds">
+              <option value="blobs">Grupos compactos + Outliers (estilo Mall Customers)</option>
+              <option value="moons">Dos Lunas (formas no lineales)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="cl-algo">Algoritmo:</label>
+            <select id="cl-algo">
+              <option value="kmeans">K-Means</option>
+              <option value="dbscan">DBSCAN (por densidad)</option>
+            </select>
+          </div>
+          <div class="control-group" id="cl-k-grp">
+            <label for="cl-k">Número de clusters (K): <span id="cl-k-val">3</span></label>
+            <input type="range" id="cl-k" min="2" max="6" value="3">
+          </div>
+          <div class="control-group" id="cl-eps-grp" style="display:none;">
+            <label for="cl-eps">Radio (eps): <span id="cl-eps-val">0.12</span></label>
+            <input type="range" id="cl-eps" min="0.05" max="0.25" step="0.01" value="0.12">
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="cl-canvas" width="640" height="320"></canvas>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-box"><div class="metric-label">Clusters encontrados</div><div class="metric-val" id="cl-count">—</div></div>
+          <div class="metric-box"><div class="metric-label">Puntos de ruido (-1)</div><div class="metric-val" id="cl-noise">0</div></div>
+        </div>
+      </div>
+
+      <h2>2. ¿Cómo elegir K y evaluar sin etiquetas?</h2>
+      <ul>
+        <li><strong>Método del Codo (Inercia / WCSS):</strong> En K-Means, la inercia siempre baja al subir K. Buscamos el punto donde la curva hace un "codo" y deja de mejorar bruscamente.</li>
+        <li><strong>Silhouette Score (<code>silhouette_score</code>):</strong> Va de <code>-1</code> a <code>+1</code>. Mide si cada punto está cerca de su propio grupo y lejos del grupo vecino. Más alto es mejor. (En DBSCAN se calcula excluyendo el ruido <code>!= -1</code>).</li>
+        <li><strong>Dendrograma y <code>linkage</code>:</strong> En Jerárquico se usa <code>ward</code> (clusters compactos), <code>complete</code>, <code>average</code> o <code>single</code> (formas alargadas, pero sufre efecto encadenamiento). Cortamos donde hay un salto vertical grande.</li>
+        <li><strong>ARI (Adjusted Rand Index):</strong> Si tienes etiquetas reales solo para validar (como en ejercicios), mide la concordancia (<code>1</code> = perfecta, <code>0</code> = azar).</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · K-Means, Silhouette y DBSCAN</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans, DBSCAN
+from sklearn.metrics import silhouette_score
+
+X_esc = StandardScaler().fit_transform(X)
+
+# 1. K-Means
+km = KMeans(n_clusters=5, init="k-means++", n_init=10, random_state=42)
+etiquetas_km = km.fit_predict(X_esc)
+print("Silhouette K-Means:", silhouette_score(X_esc, etiquetas_km))
+
+# 2. DBSCAN (ruido = -1)
+db = DBSCAN(eps=0.4, min_samples=5)
+etiquetas_db = db.fit_predict(X_esc)
+mask = etiquetas_db != -1
+print("Silhouette DBSCAN (sin ruido):", silhouette_score(X_esc[mask], etiquetas_db[mask]))</code></pre>
+      </div>
+
+      <div class="callout callout-info">
+        <div class="callout-title">📊 Ejemplo Sencillo: Cómo se ven los grupos y métricas en <code>Mall_Customers.csv</code></div>
+        Al aplicar K-Means (<code>K=5</code>) sobre Ingresos y Gasto (<em>Spending Score</em>), tras revertir el escalado con <code>inverse_transform()</code> obtenemos 5 perfiles claros:<br>
+        • <strong>Estándar</strong> (81 clientes) · <strong>Premium</strong> (39) · <strong>Impulsivos</strong> (22) · <strong>Cautelosos</strong> (35) · <strong>Ahorradores</strong> (23).<br>
+        • <strong>Métricas:</strong> K-Means: <code>Inercia = 66 | Silhouette = 0,555</code> · Jerárquico Ward: <code>Silhouette = 0,554 | ARI vs K-Means = 0,94</code> · DBSCAN (<code>eps=0.4</code>): <code>4 clusters | 7,5% ruido | Silhouette sin ruido = 0,478</code>.<br>
+        <a href="metricas-no-supervisado.html" class="btn btn-sm btn-primary" style="margin-top:0.5rem;">Ir al Laboratorio de Métricas No Supervisadas →</a>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="clasificacion-svm-metricas.html" class="btn">← SVM y Métricas</a>
+        <a href="dimensionalidad-anomalias.html" class="btn btn-primary">Siguiente: PCA, t-SNE y Anomalías →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const dsSel = document.getElementById("cl-ds");
+      const algoSel = document.getElementById("cl-algo");
+      const kIn = document.getElementById("cl-k");
+      const epsIn = document.getElementById("cl-eps");
+      const canvas = document.getElementById("cl-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const palette = ["#4f46e5", "#10b981", "#f59e0b", "#ef4444", "#0ea5e9", "#8b5cf6"];
+
+      function makeBlobs() {
+        const pts = [];
+        const centers = [[0.22, 0.3], [0.75, 0.28], [0.5, 0.78]];
+        centers.forEach(([cx, cy]) => {
+          for (let i = 0; i < 16; i++) {
+            const ang = (i / 16) * Math.PI * 2;
+            const r = 0.03 + (i % 4) * 0.025;
+            pts.push([cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]);
+          }
+        });
+        // Outliers
+        pts.push([0.1, 0.85], [0.9, 0.82]);
+        return pts;
+      }
+
+      function makeMoons() {
+        const pts = [];
+        for (let i = 0; i < 24; i++) {
+          const t = (i / 23) * Math.PI;
+          pts.push([0.2 + 0.25 * (1 - Math.cos(t)), 0.55 - 0.3 * Math.sin(t)]);
+          pts.push([0.35 + 0.25 * (1 - Math.cos(t)), 0.45 + 0.3 * Math.sin(t)]);
+        }
+        pts.push([0.1, 0.15]); // outlier
+        return pts;
+      }
+
+      const datasets = { blobs: makeBlobs(), moons: makeMoons() };
+
+      function runKMeans(pts, k) {
+        let centroids = pts.slice(0, k).map(p => [...p]);
+        // Pick spread initial centroids
+        for (let i = 0; i < k; i++) centroids[i] = [...pts[Math.floor((i * pts.length) / k)]];
+        let labels = new Array(pts.length).fill(0);
+
+        for (let iter = 0; iter < 15; iter++) {
+          labels = pts.map(p => {
+            let best = 0, bestD = Infinity;
+            centroids.forEach((c, idx) => {
+              const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2;
+              if (d < bestD) { bestD = d; best = idx; }
+            });
+            return best;
+          });
+          const sums = Array.from({ length: k }, () => [0, 0, 0]);
+          pts.forEach((p, i) => {
+            sums[labels[i]][0] += p[0];
+            sums[labels[i]][1] += p[1];
+            sums[labels[i]][2]++;
+          });
+          centroids = sums.map((s, idx) => s[2] ? [s[0] / s[2], s[1] / s[2]] : centroids[idx]);
+        }
+        return { labels, centroids };
+      }
+
+      function runDBSCAN(pts, eps, minSamples = 3) {
+        const n = pts.length;
+        const labels = new Array(n).fill(-2); // -2 unvisited, -1 noise
+        let clusterId = 0;
+
+        function regionQuery(idx) {
+          const res = [];
+          for (let j = 0; j < n; j++) {
+            const d = Math.hypot(pts[idx][0] - pts[j][0], pts[idx][1] - pts[j][1]);
+            if (d <= eps) res.push(j);
+          }
+          return res;
+        }
+
+        for (let i = 0; i < n; i++) {
+          if (labels[i] !== -2) continue;
+          const neighbors = regionQuery(i);
+          if (neighbors.length < minSamples) {
+            labels[i] = -1;
+          } else {
+            labels[i] = clusterId;
+            const queue = [...neighbors];
+            while (queue.length) {
+              const q = queue.shift();
+              if (labels[q] === -1) labels[q] = clusterId;
+              if (labels[q] !== -2) continue;
+              labels[q] = clusterId;
+              const qn = regionQuery(q);
+              if (qn.length >= minSamples) queue.push(...qn);
+            }
+            clusterId++;
+          }
+        }
+        return { labels, centroids: [] };
+      }
+
+      function render() {
+        const algo = algoSel.value;
+        document.getElementById("cl-k-grp").style.display = algo === "kmeans" ? "flex" : "none";
+        document.getElementById("cl-eps-grp").style.display = algo === "dbscan" ? "flex" : "none";
+
+        const pts = datasets[dsSel.value];
+        const k = parseInt(kIn.value, 10);
+        const eps = parseFloat(epsIn.value);
+        document.getElementById("cl-k-val").textContent = k;
+        document.getElementById("cl-eps-val").textContent = eps.toFixed(2);
+
+        const res = algo === "kmeans" ? runKMeans(pts, k) : runDBSCAN(pts, eps, 3);
+        const uniqueClusters = new Set(res.labels.filter(l => l >= 0)).size;
+        const noiseCount = res.labels.filter(l => l === -1).length;
+
+        document.getElementById("cl-count").textContent = uniqueClusters;
+        document.getElementById("cl-noise").textContent = noiseCount;
+
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        pts.forEach((p, i) => {
+          const lbl = res.labels[i];
+          ctx.fillStyle = lbl === -1 ? "#94a3b8" : palette[lbl % palette.length];
+          ctx.beginPath();
+          ctx.arc(p[0] * W, p[1] * H, lbl === -1 ? 5 : 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          if (lbl === -1) {
+            ctx.strokeStyle = "#ef4444";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        });
+
+        res.centroids.forEach((c, idx) => {
+          ctx.fillStyle = "#0f172a";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(c[0] * W, c[1] * H, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
+      dsSel.addEventListener("change", render);
+      algoSel.addEventListener("change", render);
+      kIn.addEventListener("input", render);
+      epsIn.addEventListener("input", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

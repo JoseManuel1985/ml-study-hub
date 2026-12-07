@@ -1,0 +1,7 @@
+# Apuntes PDF originales del curso (no necesarios para la web estática)
+Temario/
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+desktop.ini

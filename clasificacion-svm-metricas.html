@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SVM y Métricas de Clasificación (ML04) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML04 · Clasificación</span>
+          <span class="badge badge-danger">Métricas y Desbalanceo</span>
+        </div>
+        <h1>SVM y Métricas de Clasificación</h1>
+        <p class="lead">
+          Las Máquinas de Vectores Soporte (SVM) buscan la frontera con el mayor margen de seguridad posible. Además, aquí dominarás la <strong>Matriz de Confusión, Precision, Recall, F1, ROC-AUC</strong> y el ajuste de umbral.
+        </p>
+      </div>
+
+      <h2>1. Support Vector Machine (<code>SVC</code>)</h2>
+      <p>
+        En lugar de conformarse con cualquier línea que separe las clases, SVM busca el hiperplano que maximiza el <strong>margen</strong> (la calle más ancha posible) entre los puntos más cercanos de cada clase, llamados <strong>vectores soporte</strong>.
+      </p>
+      <ul>
+        <li><strong>Truco del Kernel (<code>kernel="rbf"</code>):</strong> Cuando los datos no se pueden separar con una línea recta, proyecta los datos a una dimensión superior donde sí son separables.</li>
+        <li><strong>Hiperparámetros:</strong> <code>C</code> (penaliza errores en train: alto = margen estrecho/overfitting) y <code>gamma</code> (en <code>rbf</code>, alcance de cada punto: alto = islas/overfitting).</li>
+        <li><strong>Escalado:</strong> <strong>¡Obligatorio!</strong> Usa <code>StandardScaler</code>.</li>
+        <li><strong>Probabilidades:</strong> Por defecto no calcula <code>predict_proba()</code>; si lo necesitas, pasa <code>probability=True</code>.</li>
+      </ul>
+
+      <h2>2. Matriz de Confusión y Métricas de Clasificación</h2>
+      <div class="callout callout-warn">
+        <div class="callout-title">⚠️ ¡Ojo con el orden de <code>confusion_matrix</code> en scikit-learn!</div>
+        <code>scikit-learn</code> ordena las clases de menor a mayor (0 arriba, 1 abajo). Así que la matriz es:<br>
+        <code>[[VN, FP], [FN, VP]]</code>. Usa <code>vn, fp, fn, vp = confusion_matrix(y_test, y_pred).ravel()</code>.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Métrica</th><th>Fórmula</th><th>Cuándo priorizarla</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Accuracy</strong></td><td>(VP + VN) / Total</td><td>Solo si las clases están equilibradas y FP y FN cuestan igual.</td></tr>
+            <tr><td><strong>Precision</strong></td><td>VP / (VP + FP)</td><td>Cuando un <strong>Falso Positivo es caro</strong> (ej. mandar un correo importante a Spam).</td></tr>
+            <tr><td><strong>Recall (Sensibilidad)</strong></td><td>VP / (VP + FN)</td><td>Cuando un <strong>Falso Negativo es grave</strong> (ej. no detectar un cáncer o un fraude).</td></tr>
+            <tr><td><strong>F1-Score</strong></td><td>2 · (Prec · Rec) / (Prec + Rec)</td><td>Balance entre Precision y Recall. Estándar en <strong>datos desbalanceados</strong>.</td></tr>
+            <tr><td><strong>ROC-AUC</strong></td><td>Área bajo curva TPR vs FPR</td><td>Evalúa capacidad de ordenación en todos los umbrales (1.0 perfecto, 0.5 azar).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>🧪 Laboratorio Interactivo: Umbral de Decisión y Matriz de Confusión</h2>
+      <p>Imagina un detector de fraude bancario con 100 transacciones (15 fraudes reales y 85 legítimas). Mueve el <strong>umbral de probabilidad</strong> y observa cómo cambian Precision, Recall y F1:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🎚️ Simulador de Umbral de Decisión (Precision vs Recall)</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="thr-slider">Umbral de decisión (predict_proba ≥ umbral): <span id="thr-val">0.50</span></label>
+            <input type="range" id="thr-slider" min="0.10" max="0.90" step="0.05" value="0.50">
+          </div>
+          <div class="control-group">
+            <label>Regla práctica:</label>
+            <span style="font-size:0.84rem; color:var(--text-muted);">Bajar el umbral sube el <strong>Recall</strong> (detectas más fraudes) pero baja la <strong>Precision</strong> (más falsas alarmas).</span>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:center;">
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead><tr><th></th><th>Pred: Legítimo (0)</th><th>Pred: Fraude (1)</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Real: Legítimo (0)</strong></td><td id="cm-vn" style="background:var(--success-soft); font-weight:700;">—</td><td id="cm-fp" style="background:var(--warning-soft); font-weight:700;">—</td></tr>
+                <tr><td><strong>Real: Fraude (1)</strong></td><td id="cm-fn" style="background:var(--danger-soft); font-weight:700;">—</td><td id="cm-vp" style="background:var(--success-soft); font-weight:700;">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="metrics-bar" style="margin-top:0;">
+            <div class="metric-box"><div class="metric-label">Accuracy</div><div class="metric-val" id="m-acc">—</div></div>
+            <div class="metric-box"><div class="metric-label">Precision</div><div class="metric-val" id="m-prec">—</div></div>
+            <div class="metric-box"><div class="metric-label">Recall</div><div class="metric-val" id="m-rec">—</div></div>
+            <div class="metric-box"><div class="metric-label">F1-Score</div><div class="metric-val" id="m-f1">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · SVM con RBF y Reporte de Métricas</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from sklearn.metrics import classification_report, roc_auc_score
+
+modelo_svm = make_pipeline(
+    StandardScaler(),
+    SVC(kernel="rbf", C=10, gamma="scale", probability=True, random_state=42)
+)
+modelo_svm.fit(X_train, y_train)
+
+y_pred = modelo_svm.predict(X_test)
+y_prob = modelo_svm.predict_proba(X_test)[:, 1]
+
+print(classification_report(y_test, y_pred))
+print("ROC-AUC:", roc_auc_score(y_test, y_prob))</code></pre>
+      </div>
+
+      <div class="callout callout-info">
+        <div class="callout-title">📊 Ejemplo Sencillo: SVM en <code>Obesity</code> y Link al Lab Completo</div>
+        Con fronteras curvas complejas, <code>SVC(kernel="rbf")</code> fue uno de los mejores modelos en <code>Obesity</code> (7 clases), logrando <code>F1 macro = 0,78</code> y <code>F1 weighted = 0,79</code> en test (llegando a <code>F1 = 0,98</code> en Obesidad Tipo III).<br>
+        <a href="metricas-clasificacion.html" class="btn btn-sm btn-primary" style="margin-top:0.5rem;">Ir al Laboratorio Completo de Métricas de Clasificación →</a>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="clasificacion-arboles-ensemble.html" class="btn">← Árboles, Random Forest y Boosting</a>
+        <a href="clustering.html" class="btn btn-primary">Siguiente: Clustering (No Supervisado) →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const slider = document.getElementById("thr-slider");
+      const thrVal = document.getElementById("thr-val");
+
+      // Simulated 100 transactions: 15 positives (y=1), 85 negatives (y=0)
+      const samples = [];
+      for (let i = 0; i < 85; i++) {
+        const p = Math.min(0.92, Math.max(0.02, (i / 85) * 0.45 + (i % 7 === 0 ? 0.25 : 0)));
+        samples.push({ y: 0, p });
+      }
+      for (let i = 0; i < 15; i++) {
+        const p = Math.min(0.98, 0.30 + (i / 15) * 0.65);
+        samples.push({ y: 1, p });
+      }
+
+      function render() {
+        const thr = parseFloat(slider.value);
+        thrVal.textContent = thr.toFixed(2);
+        let vp = 0, vn = 0, fp = 0, fn = 0;
+        samples.forEach(s => {
+          const pred = s.p >= thr ? 1 : 0;
+          if (s.y === 1 && pred === 1) vp++;
+          else if (s.y === 0 && pred === 0) vn++;
+          else if (s.y === 0 && pred === 1) fp++;
+          else fn++;
+        });
+
+        document.getElementById("cm-vn").textContent = `VN: ${vn}`;
+        document.getElementById("cm-fp").textContent = `FP: ${fp}`;
+        document.getElementById("cm-fn").textContent = `FN: ${fn}`;
+        document.getElementById("cm-vp").textContent = `VP: ${vp}`;
+
+        const acc = (vp + vn) / 100;
+        const prec = vp + fp > 0 ? vp / (vp + fp) : 0;
+        const rec = vp + fn > 0 ? vp / (vp + fn) : 0;
+        const f1 = prec + rec > 0 ? (2 * prec * rec) / (prec + rec) : 0;
+
+        document.getElementById("m-acc").textContent = (acc * 100).toFixed(0) + "%";
+        document.getElementById("m-prec").textContent = (prec * 100).toFixed(0) + "%";
+        document.getElementById("m-rec").textContent = (rec * 100).toFixed(0) + "%";
+        document.getElementById("m-f1").textContent = f1.toFixed(2);
+      }
+
+      slider.addEventListener("input", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

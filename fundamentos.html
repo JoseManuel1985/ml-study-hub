@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fundamentos y Flujo de Trabajo (ML01-02) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML01 Introducción</span>
+          <span class="badge badge-secondary">ML02 Flujo de Trabajo</span>
+          <span class="badge badge-danger">Data Leakage</span>
+        </div>
+        <h1>Fundamentos de ML y Flujo de Trabajo</h1>
+        <p class="lead">
+          Aprende la diferencia entre algoritmo y modelo, cómo funciona <code>scikit-learn</code>, las 12 fases de cualquier proyecto real y el error número uno que arruina los modelos: el <strong>Data Leakage</strong>.
+        </p>
+      </div>
+
+      <h2>1. IA, Machine Learning, Deep Learning e IA Generativa</h2>
+      <p>Aunque en las noticias se usan como sinónimos, cada uno está contenido dentro del anterior:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              <th>Qué es</th>
+              <th>Ejemplo cotidiano</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Inteligencia Artificial (IA)</strong></td>
+              <td>Máquinas que imitan comportamientos inteligentes (pueden usar reglas fijas sin aprender de datos).</td>
+              <td>Programa clásico de ajedrez con reglas escritas a mano.</td>
+            </tr>
+            <tr>
+              <td><strong>Machine Learning (ML)</strong></td>
+              <td>Campo de la IA donde las máquinas <strong>aprenden patrones a partir de datos</strong> sin programar reglas explícitas.</td>
+              <td>Filtro de spam, estimar el precio de una vivienda.</td>
+            </tr>
+            <tr>
+              <td><strong>Deep Learning (DL)</strong></td>
+              <td>Parte del ML que usa <strong>redes neuronales profundas</strong> (muchas capas) que extraen características solas desde datos brutos.</td>
+              <td>Desbloqueo facial del móvil, detección de tumores en radiografías.</td>
+            </tr>
+            <tr>
+              <td><strong>IA Generativa Multimodal</strong></td>
+              <td>Sistemas que <strong>crean contenido nuevo</strong> (texto, imagen, audio, vídeo) combinando distintos tipos de entrada.</td>
+              <td>Chatbots (Transformers), generadores de imágenes (Difusión).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-key">
+        <div class="callout-title">💡 Idea clave: ¿Algoritmo o Modelo?</div>
+        <strong>El algoritmo es el proceso de estudiar; el modelo es lo que has aprendido y usas en el examen.</strong><br>
+        • <strong>Algoritmo:</strong> El procedimiento que analiza los datos de entrenamiento (ej. <code>LogisticRegression()</code> ejecutando <code>.fit()</code>).<br>
+        • <strong>Modelo:</strong> El resultado final (las reglas o fórmula matemática aprendida) que se usa en la fase de <strong>inferencia</strong> para predecir datos nuevos.
+      </div>
+
+      <h2>2. Las 12 Fases del Flujo de Trabajo (ML02)</h2>
+      <p>Un proyecto de Machine Learning no es solo llamar a <code>.fit()</code>. Es un <strong>ciclo iterativo</strong> dividido en 4 grandes bloques. Haz clic en cualquier fase para ver qué se hace en ella:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🔄 Explorador Interactivo de las 12 Fases</div>
+          <span class="badge badge-primary" id="phase-block-badge">Bloque 1: Entender y explorar</span>
+        </div>
+        <div id="phase-buttons" style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:1rem;"></div>
+        <div class="card" id="phase-detail" style="background: var(--bg-surface-alt);"></div>
+      </div>
+
+      <h2>3. La API de scikit-learn: <code>X</code>, <code>y</code>, Estimadores y Pipelines</h2>
+      <p><code>scikit-learn</code> es la librería estándar de ML clásico en Python porque todos sus objetos comparten los mismos métodos:</p>
+      <ul>
+        <li><code>X</code> (mayúscula): Matriz de características (filas = registros, columnas = variables).</li>
+        <li><code>y</code> (minúscula): Vector objetivo (<em>target</em>), lo que queremos predecir.</li>
+        <li><code>.fit(X_train, y_train)</code>: Aprende de los datos (solo sobre <strong>train</strong>).</li>
+        <li><code>.transform(X)</code>: Aplica la transformación aprendida (imputar, escalar, codificar).</li>
+        <li><code>.predict(X_test)</code> / <code>.predict_proba(X_test)</code>: Predice la clase/valor o sus probabilidades.</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Pipeline básico en scikit-learn</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+# 1. Dividir ANTES de transformar nada (evita Data Leakage)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, stratify=y, random_state=42
+)
+
+# 2. Encadenar preprocesamiento + modelo en un Pipeline
+modelo = make_pipeline(
+    SimpleImputer(strategy="mean"),
+    StandardScaler(),
+    LogisticRegression()
+)
+
+# 3. Entrenar SOLO con train y predecir sobre test
+modelo.fit(X_train, y_train)
+predicciones = modelo.predict(X_test)</code></pre>
+      </div>
+
+      <h2>4. Data Leakage (Fuga de Datos): El enemigo silencioso</h2>
+      <div class="callout callout-danger">
+        <div class="callout-title">⚠️ Regla de oro contra el Data Leakage</div>
+        <strong>Cualquier cálculo que dependa de los datos (media, desviación típica, categorías, SMOTE) se calcula SOLO con <code>train</code>, y se aplica después a <code>test</code> sin volver a calcularlo.</strong><br>
+        Si haces <code>StandardScaler().fit_transform(X)</code> antes del <code>train_test_split</code>, el modelo está "espiando" la media y varianza del examen (<code>test</code>). Sacará un 10 en tus pruebas y fracasará en producción.
+      </div>
+
+      <h3>🧪 Laboratorio: Detector de Data Leakage</h3>
+      <p>Pon a prueba tu instinto con casos reales de los apuntes (ML02):</p>
+
+      <div class="quiz-box">
+        <p><strong>Caso A:</strong> Rellenas los valores nulos de ingresos con la mediana de todo el DataFrame y luego haces <code>train_test_split</code>. ¿Hay Data Leakage?</p>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="checkQuiz(this, true, '¡Sí hay leakage! Al calcular la mediana con todo el dataset, los datos de test han influido en cómo rellenas train. Solución: dividir primero y meter SimpleImputer(strategy=&quot;median&quot;) dentro de un Pipeline.')">Sí, hay Data Leakage</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, false, 'Aunque parezca inofensivo, la mediana usa información de filas que luego estarán en test.')">No, la mediana es solo un número</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-box">
+        <p><strong>Caso B:</strong> Para predecir si un cliente pagará un préstamo el día que lo pide, incluyes la columna <code>recibos_devueltos_6_meses_despues</code>. ¿Hay Data Leakage?</p>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="checkQuiz(this, true, '¡Sí! Es una variable que «contiene el futuro». Cuando el banco use el modelo para conceder el préstamo hoy, ese dato no existirá.')">Sí, es una variable del futuro</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, false, 'Pregúntate siempre: ¿tendré este dato en el momento real de predecir? Si la respuesta es no, es leakage.')">No, ayuda mucho al modelo a acertar</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-box">
+        <p><strong>Caso C:</strong> Eliminas las filas duplicadas exactas de tu tabla antes de hacer <code>train_test_split</code>. ¿Hay Data Leakage?</p>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="checkQuiz(this, false, 'Al revés: NO eliminar duplicados antes del split es lo que causa leakage (una copia cae en train y otra en test). Limpiar duplicados exactos antes del split es correcto.')">Sí, hay Data Leakage</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, true, '¡Correcto! Eliminar duplicados exactos no calcula estadísticas de otros registros y evita que una misma fila acabe repetida en train y test.')">No, es una limpieza correcta</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <h2>5. Preparación de Variables: Encoding y Escalado</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🏷️ Codificación (Encoding)</div>
+          <p class="card-desc">Los algoritmos solo entienden números:</p>
+          <ul style="font-size:0.9rem; padding-left:1.2rem; margin-bottom:0;">
+            <li><strong>Binaria (2 valores):</strong> Sí→1, No→0.</li>
+            <li><strong>One-Hot Encoding:</strong> Pocas categorías sin orden (rojo, verde, azul). Crea una columna 0/1 por categoría. Usa <code>handle_unknown="ignore"</code>.</li>
+            <li><strong>OrdinalEncoder:</strong> Categorías con orden natural (S &lt; M &lt; L &lt; XL). <em>Nunca uses LabelEncoder para features, porque ordena alfabéticamente.</em></li>
+            <li><strong>Target Encoding:</strong> Muchas categorías (ej. 52 provincias). Sustituye cada categoría por la media del target en train.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">📏 Escalado (Feature Scaling)</div>
+          <p class="card-desc">Iguala rangos (edad 18–80 vs salario 15k–100k):</p>
+          <ul style="font-size:0.9rem; padding-left:1.2rem; margin-bottom:0;">
+            <li><strong>StandardScaler:</strong> Media 0, desv. típica 1. El estándar.</li>
+            <li><strong>MinMaxScaler:</strong> Escala entre 0 y 1 (sensible a outliers).</li>
+            <li><strong>RobustScaler:</strong> Usa mediana e IQR (resiste outliers).</li>
+            <li><strong>¿Quién lo necesita?</strong> k-NN, SVM, Regresión Lineal/Logística regularizadas, PCA, K-Means, Redes Neuronales.</li>
+            <li><strong>¿Quién NO?</strong> Árboles, Random Forest, Gradient Boosting.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="index.html" class="btn">← Volver al Inicio</a>
+        <a href="eda.html" class="btn btn-primary">Siguiente: Cómo hacer un EDA →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const phases = [
+        { num: 1, block: "Entender y explorar", name: "Comprender el negocio", desc: "¿Qué problema resolvemos? ¿Regresión o clasificación? ¿Qué métrica importa? ¿Qué error es más caro (Falso Positivo vs Falso Negativo)?" },
+        { num: 2, block: "Entender y explorar", name: "Recolectar datos", desc: "Obtener CSV, bases de datos, APIs, Kaggle o <code>sklearn.datasets</code>. Cargar con <code>pandas</code>." },
+        { num: 3, block: "Entender y explorar", name: "Explorar y preprocesar", desc: "Revisar tipos (<code>info()</code>), nulos, duplicados, inconsistencias y balance de clases. Detectar ahora, imputar después del split." },
+        { num: 4, block: "Entender y explorar", name: "Realizar un EDA", desc: "Gráficos univariantes, bivariantes y multivariantes para descubrir patrones, outliers y relaciones antes de modelar." },
+        { num: 5, block: "Preparar variables", name: "Feature Engineering", desc: "Dividir <code>train/test</code>, codificar categóricas (One-Hot/Ordinal), transformar sesgos (log) y escalar numéricas." },
+        { num: 6, block: "Preparar variables", name: "Feature Selection", desc: "Quitar IDs, columnas constantes y variables con leakage. Usar filtros (SelectKBest), wrappers (RFE) o embebidos (Lasso)." },
+        { num: 7, block: "Modelar", name: "Entrenar varios algoritmos", desc: "Incluir siempre un <strong>Baseline</strong> (<code>DummyClassifier</code>/<code>DummyRegressor</code>) y probar varios modelos candidatos." },
+        { num: 8, block: "Modelar", name: "Evaluar modelos", desc: "Usar <strong>Validación Cruzada</strong> sobre train (nunca tocar test aquí). Diagnosticar overfitting o underfitting." },
+        { num: 9, block: "Modelar", name: "Ajustar hiperparámetros", desc: "Buscar la mejor configuración (<code>C</code>, <code>max_depth</code>, <code>k</code>) con <code>GridSearchCV</code> o <code>RandomizedSearchCV</code>." },
+        { num: 10, block: "Modelar", name: "Validar y guardar", desc: "Reentrenar con todo train, evaluar en <code>test</code> <strong>una sola vez</strong> y guardar el Pipeline completo con <code>joblib.dump()</code>." },
+        { num: 11, block: "Producción", name: "Desplegar", desc: "Exponer el modelo mediante una app web (<strong>Streamlit</strong>), una API REST (<strong>FastAPI</strong>) o predicciones por lotes." },
+        { num: 12, block: "Producción", name: "Monitorizar y actualizar", desc: "Vigilar <em>Data Drift</em> (cambian las entradas) y <em>Concept Drift</em> (cambia la relación con el target) para reentrenar a tiempo." }
+      ];
+
+      const btnWrap = document.getElementById("phase-buttons");
+      const detail = document.getElementById("phase-detail");
+      const badge = document.getElementById("phase-block-badge");
+
+      function selectPhase(idx) {
+        const p = phases[idx];
+        badge.textContent = "Bloque: " + p.block;
+        detail.innerHTML = `<h3 style="margin-top:0;">Fase ${p.num}: ${p.name}</h3><p style="margin-bottom:0;">${p.desc}</p>`;
+        btnWrap.querySelectorAll("button").forEach((b, i) => {
+          b.className = i === idx ? "btn btn-sm btn-primary" : "btn btn-sm";
+        });
+      }
+
+      phases.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.textContent = `${p.num}. ${p.name}`;
+        btn.addEventListener("click", () => selectPhase(idx));
+        btnWrap.appendChild(btn);
+      });
+
+      selectPhase(0);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ridge, Lasso, Elastic Net y Métricas (ML03) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML03 · Regularización</span>
+          <span class="badge badge-purple">Métricas de Regresión</span>
+        </div>
+        <h1>Ridge (L2), Lasso (L1), Elastic Net y Métricas</h1>
+        <p class="lead">
+          Cuando un modelo lineal tiene muchas variables o variables repetidas (multicolinealidad), sus coeficientes se disparan. La <strong>regularización</strong> añade una penalización para mantenerlos bajo control.
+        </p>
+      </div>
+
+      <h2>1. ¿Qué es la Regularización?</h2>
+      <p>En lugar de minimizar solo el error, el modelo minimiza:</p>
+      <div class="formula-box">
+        Coste Total = Error en datos + α × Penalización sobre los coeficientes (β)
+      </div>
+      <div class="callout callout-warn">
+        <div class="callout-title">⚠️ Requisito obligatorio: StandardScaler</div>
+        Como la penalización depende del tamaño de los coeficientes β, <strong>siempre debes escalar las variables antes</strong> con <code>StandardScaler()</code> dentro de un <code>Pipeline</code>. Si no, una variable en euros tendrá un coeficiente diminuto y será penalizada injustamente frente a otra en kilómetros.
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">🔵 Ridge (Penalización L2)</div>
+          <p class="card-desc">Suma <code>α · Σ β²</code>. Encoge todos los coeficientes hacia 0, pero <strong>nunca los hace exactamente 0</strong>. Ideal cuando hay <strong>multicolinealidad</strong> (reparte el peso entre variables parecidas).</p>
+        </div>
+        <div class="card">
+          <div class="card-title">🟢 Lasso (Penalización L1)</div>
+          <p class="card-desc">Suma <code>α · Σ |β|</code>. Lleva los coeficientes de variables inútiles <strong>exactamente a 0</strong>. Hace <strong>selección automática de variables</strong>.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">🟣 Elastic Net (L1 + L2)</div>
+          <p class="card-desc">Combina ambas usando <code>l1_ratio</code> (0 = Ridge, 1 = Lasso). Hereda la selección de variables de Lasso y la estabilidad ante colinealidad de Ridge.</p>
+        </div>
+      </div>
+
+      <h2>🧪 Laboratorio Interactivo: ¿Cómo encogen los coeficientes?</h2>
+      <p>Imagina que predecimos el precio de una casa con 5 variables: dos muy útiles, dos muy correlacionadas entre sí y una de ruido puro. Mueve <code>alpha (α)</code> y cambia entre Ridge y Lasso:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">⚖️ Simulador de Coeficientes: Ridge vs Lasso</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="reg-type">Tipo de regularización:</label>
+            <select id="reg-type">
+              <option value="ridge">Ridge (L2) — Encoge sin anular</option>
+              <option value="lasso">Lasso (L1) — Anula variables (selección)</option>
+              <option value="elastic">Elastic Net (l1_ratio = 0.5)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="reg-alpha">Fuerza de penalización (alpha): <span id="reg-alpha-val">1.0</span></label>
+            <input type="range" id="reg-alpha" min="0" max="10" step="0.2" value="1.0">
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="reg-canvas" width="820" height="270"></canvas>
+        </div>
+        <div class="callout callout-info" id="reg-note" style="margin-top:1rem; margin-bottom:0;"></div>
+      </div>
+
+      <h2>2. Métricas de Evaluación en Regresión</h2>
+      <p>¿Cómo medimos si nuestro modelo predice bien? El residuo es <code>y_real - y_predicho</code>:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Métrica</th>
+              <th>Qué mide</th>
+              <th>Sensibilidad a Outliers</th>
+              <th>En scikit-learn</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>MAE</strong> (Error Absoluto Medio)</td>
+              <td>Media de los errores en valor absoluto. Mismas unidades que el target.</td>
+              <td>Baja (todos los errores pesan igual).</td>
+              <td><code>mean_absolute_error</code></td>
+            </tr>
+            <tr>
+              <td><strong>MSE</strong> (Error Cuadrático Medio)</td>
+              <td>Media de los errores al cuadrado. Unidades al cuadrado.</td>
+              <td>Muy alta (un error de 10 pesa 100× uno de 1).</td>
+              <td><code>mean_squared_error</code></td>
+            </tr>
+            <tr>
+              <td><strong>RMSE</strong> (Raíz del MSE)</td>
+              <td>Raíz cuadrada del MSE. Vuelve a las unidades originales. La más usada.</td>
+              <td>Alta (siempre <code>RMSE ≥ MAE</code>).</td>
+              <td><code>root_mean_squared_error</code></td>
+            </tr>
+            <tr>
+              <td><strong>R²</strong> (Coef. de determinación)</td>
+              <td>Proporción de varianza explicada frente a predecir la media (1 = perfecto, 0 = igual que Dummy, &lt;0 = peor).</td>
+              <td>Media-Alta.</td>
+              <td><code>r2_score</code></td>
+            </tr>
+            <tr>
+              <td><strong>R² ajustado</strong></td>
+              <td>Penaliza añadir columnas que no aportan mejora real.</td>
+              <td>Útil al comparar tras Lasso.</td>
+              <td>Se programa a mano</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · RidgeCV, LassoCV y ElasticNetCV en Pipeline</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">import numpy as np
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import RidgeCV, LassoCV, ElasticNetCV
+
+# RidgeCV busca automáticamente el mejor alpha usando validación cruzada
+modelo_ridge = make_pipeline(
+    StandardScaler(),
+    RidgeCV(alphas=np.logspace(-2, 3, 20))
+)
+modelo_lasso = make_pipeline(
+    StandardScaler(),
+    LassoCV(alphas=np.logspace(-3, 1, 20), cv=5, random_state=42)
+)
+modelo_enet = make_pipeline(
+    StandardScaler(),
+    ElasticNetCV(l1_ratio=[0.1, 0.5, 0.7, 0.9, 0.99], cv=5, random_state=42)
+)
+
+modelo_lasso.fit(X_train, y_train)
+# Ver qué coeficientes sobrevivieron (distintos de 0)
+coefs = modelo_lasso.named_steps["lassocv"].coef_
+print("Alpha óptimo Lasso:", modelo_lasso.named_steps["lassocv"].alpha_)
+print("Variables activas:", np.sum(coefs != 0))</code></pre>
+      </div>
+
+      <div class="callout callout-info">
+        <div class="callout-title">📊 Ejemplo Sencillo: Cómo se ven los coeficientes y métricas (FuelConsumption, 6 variables)</div>
+        Al incluir los 3 consumos a la vez (ciudad, carretera, combinado), hay multicolinealidad:<br>
+        • <strong>Lineal sin regularizar:</strong> Coeficientes contradictorios (<code>ciudad: −53,0</code>, <code>carretera: −15,2</code>, <code>combinado: +75,9</code>). <code>RMSE = 20,0 | R² = 0,903</code>.<br>
+        • <strong>Ridge (<code>alpha=1</code>):</strong> Estabiliza los pesos (<code>−5,9</code>, <code>10,4</code>, <code>4,1</code>). <code>MAE = 12,9 | RMSE = 20,0 | R² = 0,904</code>.<br>
+        • <strong>Ridge (<code>alpha=1000</code>):</strong> Demasiada penalización → <strong>Underfitting</strong> (<code>RMSE</code> empeora a <code>25,9</code>).<br>
+        <a href="metricas-regresion.html" class="btn btn-sm btn-primary" style="margin-top:0.5rem;">Ir al Laboratorio de Métricas de Regresión →</a>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="regresion-lineal.html" class="btn">← Regresión Lineal y Polinómica</a>
+        <a href="clasificacion-lineal-knn-nb.html" class="btn btn-primary">Siguiente: Logística, k-NN y Naive Bayes →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const typeSel = document.getElementById("reg-type");
+      const alphaSlider = document.getElementById("reg-alpha");
+      const alphaVal = document.getElementById("reg-alpha-val");
+      const canvas = document.getElementById("reg-canvas");
+      const ctx = canvas.getContext("2d");
+      const noteEl = document.getElementById("reg-note");
+
+      const baseCoefs = [
+        { name: "m² (Útil)", val: 45 },
+        { name: "Hab. (Correl. A)", val: 28 },
+        { name: "Baños (Correl. B)", val: 22 },
+        { name: "Antigüedad", val: -18 },
+        { name: "Color puerta (Ruido)", val: 5 }
+      ];
+
+      function computeCoefs(type, alpha) {
+        return baseCoefs.map((c, idx) => {
+          const sign = Math.sign(c.val);
+          const mag = Math.abs(c.val);
+          if (alpha === 0) return { ...c, current: c.val };
+          if (type === "ridge") {
+            return { ...c, current: c.val / (1 + alpha * 0.35) };
+          } else if (type === "lasso") {
+            // Soft thresholding simulation
+            const thr = alpha * 3.8;
+            const shrunk = Math.max(0, mag - thr);
+            return { ...c, current: sign * shrunk };
+          } else {
+            // Elastic net
+            const thr = alpha * 2.0;
+            const shrunk = Math.max(0, mag - thr) / (1 + alpha * 0.18);
+            return { ...c, current: sign * shrunk };
+          }
+        });
+      }
+
+      function render() {
+        const type = typeSel.value;
+        const alpha = parseFloat(alphaSlider.value);
+        alphaVal.textContent = alpha.toFixed(1);
+        const items = computeCoefs(type, alpha);
+
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        const padL = 40, padR = 40, midY = H * 0.58;
+        const colW = (W - padL - padR) / items.length;
+        const scale = 2.4;
+
+        // Zero line
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, midY); ctx.lineTo(W - padR, midY);
+        ctx.stroke();
+
+        items.forEach((item, i) => {
+          const cx = padL + i * colW + colW * 0.2;
+          const bw = colW * 0.6;
+          const bh = item.current * scale;
+          const isZero = Math.abs(item.current) < 0.05;
+
+          ctx.fillStyle = isZero ? "#cbd5e1" : (item.current >= 0 ? "#4f46e5" : "#ef4444");
+          if (bh >= 0) ctx.fillRect(cx, midY - bh, bw, bh);
+          else ctx.fillRect(cx, midY, bw, -bh);
+
+          ctx.fillStyle = isZero ? "#94a3b8" : "#334155";
+          ctx.font = "bold 12px monospace";
+          ctx.textAlign = "center";
+          const valY = bh >= 0 ? midY - bh - 8 : midY - bh + 15;
+          ctx.fillText(item.current.toFixed(1), cx + bw / 2, valY);
+
+          ctx.fillStyle = "#475569";
+          ctx.font = "12px sans-serif";
+          ctx.fillText(item.name, cx + bw / 2, H - 16);
+        });
+
+        const zeros = items.filter(i => Math.abs(i.current) < 0.05).length;
+        if (alpha === 0) {
+          noteEl.innerHTML = "<strong>α = 0:</strong> Equivale a una <code>LinearRegression</code> normal sin regularizar.";
+        } else if (type === "ridge") {
+          noteEl.innerHTML = `<strong>Ridge (L2):</strong> Los coeficientes se encogen proporcionalmente, pero ninguno llega a 0 (variables anuladas: ${zeros}).`;
+        } else if (type === "lasso") {
+          noteEl.innerHTML = `<strong>Lasso (L1):</strong> Al subir α, las variables menos útiles caen exactamente a 0.0 (variables eliminadas: <strong>${zeros} de 5</strong>).`;
+        } else {
+          noteEl.innerHTML = `<strong>Elastic Net:</strong> Combina estabilidad L2 y eliminación L1 (variables eliminadas: <strong>${zeros} de 5</strong>).`;
+        }
+      }
+
+      typeSel.addEventListener("change", render);
+      alphaSlider.addEventListener("input", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

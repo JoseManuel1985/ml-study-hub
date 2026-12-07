@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Métricas de Regresión: Laboratorio Completo — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML03 · Evaluación</span>
+          <span class="badge badge-secondary">Regresión Supervisada</span>
+        </div>
+        <h1>Métricas de Regresión: Ejemplo Completo y Laboratorio</h1>
+        <p class="lead">
+          En regresión predecimos números continuos (euros, gramos de CO₂, días). Aquí tienes un <strong>ejemplo numérico paso a paso</strong> y un simulador para ver cómo reacciona cada métrica ante errores normales y outliers.
+        </p>
+      </div>
+
+      <h2>1. Ejemplo Paso a Paso: Predicción de Emisiones de CO₂ (5 coches)</h2>
+      <p>Supongamos que nuestro modelo predice las emisiones de CO₂ (en g/km) de 5 coches de test. El <strong>residuo</strong> es <code>y_real − y_predicho</code>:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Coche</th>
+              <th>Real (y)</th>
+              <th>Predicho (ŷ)</th>
+              <th>Error (y − ŷ)</th>
+              <th>|Error| (para MAE)</th>
+              <th>Error² (para MSE/RMSE)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Coche 1</td><td>200</td><td>195</td><td>+5</td><td>5</td><td>25</td></tr>
+            <tr><td>Coche 2</td><td>240</td><td>250</td><td>−10</td><td>10</td><td>100</td></tr>
+            <tr><td>Coche 3</td><td>180</td><td>175</td><td>+5</td><td>5</td><td>25</td></tr>
+            <tr><td>Coche 4</td><td>300</td><td>290</td><td>+10</td><td>10</td><td>100</td></tr>
+            <tr><td>Coche 5</td><td>230</td><td>230</td><td>0</td><td>0</td><td>0</td></tr>
+            <tr style="background:var(--bg-surface-alt); font-weight:700;">
+              <td>Media / Suma</td><td>Media = 230</td><td>—</td><td>Suma = +10</td><td>Media = <strong>6,0</strong> (MAE)</td><td>Media = <strong>50,0</strong> (MSE)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📏 Cálculo de MAE, MSE y RMSE</div>
+          <ul style="font-size:0.9rem; margin-bottom:0;">
+            <li><strong>MAE</strong> = (5 + 10 + 5 + 10 + 0) / 5 = <strong>6,0 g/km</strong>.<br><em>"De media, el modelo se equivoca en 6 g/km."</em></li>
+            <li><strong>MSE</strong> = (25 + 100 + 25 + 100 + 0) / 5 = <strong>50,0 (g/km)²</strong>.<br><em>Unidades al cuadrado, difícil de leer directamente.</em></li>
+            <li><strong>RMSE</strong> = √50,0 = <strong>7,07 g/km</strong>.<br><em>Vuelve a g/km y penaliza más los errores grandes (7,07 &gt; 6,0).</em></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">🎯 Cálculo de R² (frente a predecir la media)</div>
+          <p style="font-size:0.9rem; margin-bottom:0.4rem;">
+            La media real es <code>230</code>. Si un <code>DummyRegressor</code> predijera siempre 230, la suma de errores² sería:
+            <code>(−30)² + 10² + (−50)² + 70² + 0² = 8.400</code>.
+          </p>
+          <p style="font-size:0.9rem; margin-bottom:0;">
+            Nuestro modelo solo suma <code>250</code> de error²:<br>
+            <strong>R²</strong> = 1 − (250 / 8.400) = <strong>0,970</strong> (explica el 97% de la varianza).
+          </p>
+        </div>
+      </div>
+
+      <h2>🧪 Laboratorio Interactivo: ¿Qué pasa si el Coche 5 tiene un error gigante?</h2>
+      <p>Mueve el error del <strong>Coche 5</strong> (de 0 g/km hasta +100 g/km) y observa cómo <strong>RMSE</strong> y <strong>MSE</strong> se disparan frente a <strong>MAE</strong>, y cómo <strong>R²</strong> puede llegar a ser negativo (peor que predecir la media):</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🔬 Simulador de Sensibilidad a Outliers (MAE vs RMSE vs R²)</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="mr-err5">Error en el Coche 5: <span id="mr-err5-val">0</span> g/km</label>
+            <input type="range" id="mr-err5" min="0" max="100" step="5" value="0">
+          </div>
+          <div class="control-group">
+            <label for="mr-p">Nº de variables usadas (p, para R² ajustado): <span id="mr-p-val">1</span></label>
+            <input type="range" id="mr-p" min="1" max="3" step="1" value="1">
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="mr-canvas" width="800" height="220"></canvas>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-box"><div class="metric-label">MAE (g/km)</div><div class="metric-val" id="mr-mae">6.0</div></div>
+          <div class="metric-box"><div class="metric-label">MSE</div><div class="metric-val" id="mr-mse">50.0</div></div>
+          <div class="metric-box"><div class="metric-label">RMSE (g/km)</div><div class="metric-val" id="mr-rmse">7.1</div></div>
+          <div class="metric-box"><div class="metric-label">R²</div><div class="metric-val" id="mr-r2">0.97</div></div>
+          <div class="metric-box"><div class="metric-label">R² Ajustado</div><div class="metric-val" id="mr-r2adj">0.96</div></div>
+        </div>
+      </div>
+
+      <h2>2. Guía rápida: ¿Qué métrica elegir?</h2>
+      <ul>
+        <li><strong>¿Quieres explicar el error a alguien de negocio?</strong> Usa <strong>MAE</strong> ("nos equivocamos en 6 g/km de media").</li>
+        <li><strong>¿Los errores grandes son muy peligrosos?</strong> Usa <strong>RMSE</strong> (penaliza al cuadrado los errores grandes; si RMSE es mucho mayor que MAE, hay outliers).</li>
+        <li><strong>¿Quieres saber cuánto mejora frente a no tener modelo?</strong> Usa <strong>R²</strong> (<code>0</code> = igual que la media; <code>&lt;0</code> = desastre).</li>
+        <li><strong>¿Estás comparando modelos con distinto número de columnas?</strong> Usa <strong>R² ajustado</strong>.</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Todas las métricas de regresión en scikit-learn</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.metrics import mean_absolute_error, mean_squared_error, root_mean_squared_error, r2_score
+
+mae = mean_absolute_error(y_test, y_pred)
+mse = mean_squared_error(y_test, y_pred)
+rmse = root_mean_squared_error(y_test, y_pred)
+r2 = r2_score(y_test, y_pred)
+
+# R² ajustado (n = filas de test, p = número de columnas)
+n, p = X_test.shape
+r2_adj = 1 - (1 - r2) * (n - 1) / (n - p - 1)
+
+print(f"MAE: {mae:.2f} | RMSE: {rmse:.2f} | R²: {r2:.3f} | R² adj: {r2_adj:.3f}")</code></pre>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="regresion-regularizada.html" class="btn">← Ridge, Lasso y Elastic Net</a>
+        <a href="clasificacion-lineal-knn-nb.html" class="btn btn-primary">Siguiente: Clasificación (Logística, k-NN, NB) →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const err5In = document.getElementById("mr-err5");
+      const pIn = document.getElementById("mr-p");
+      const canvas = document.getElementById("mr-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const baseErrors = [5, -10, 5, 10];
+      const sst = 8400; // sum (y - 230)^2 for [200, 240, 180, 300, 230]
+
+      function render() {
+        const e5 = parseInt(err5In.value, 10);
+        const p = parseInt(pIn.value, 10);
+        document.getElementById("mr-err5-val").textContent = e5;
+        document.getElementById("mr-p-val").textContent = p;
+
+        const errs = [...baseErrors, e5];
+        const absSum = errs.reduce((a, b) => a + Math.abs(b), 0);
+        const sqSum = errs.reduce((a, b) => a + b * b, 0);
+
+        const mae = absSum / 5;
+        const mse = sqSum / 5;
+        const rmse = Math.sqrt(mse);
+        const r2 = 1 - sqSum / sst;
+        const r2adj = 1 - (1 - r2) * (5 - 1) / (5 - p - 1);
+
+        document.getElementById("mr-mae").textContent = mae.toFixed(1);
+        document.getElementById("mr-mse").textContent = mse.toFixed(0);
+        document.getElementById("mr-rmse").textContent = rmse.toFixed(1);
+        const r2El = document.getElementById("mr-r2");
+        r2El.textContent = r2.toFixed(2);
+        r2El.style.color = r2 < 0 ? "var(--danger)" : "var(--primary)";
+        document.getElementById("mr-r2adj").textContent = r2adj.toFixed(2);
+
+        // Draw bars of absolute errors
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        const pad = 45, colW = (W - 2 * pad) / 5;
+        const maxH = H - 70;
+
+        errs.forEach((e, i) => {
+          const ae = Math.abs(e);
+          const bh = (ae / 100) * maxH;
+          const x = pad + i * colW + colW * 0.2;
+          const bw = colW * 0.6;
+          ctx.fillStyle = i === 4 && e5 > 20 ? "#ef4444" : "#4f46e5";
+          ctx.fillRect(x, H - 35 - bh, bw, bh);
+
+          ctx.fillStyle = "#475569";
+          ctx.font = "bold 12px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`|e|=${ae}`, x + bw / 2, H - 40 - bh);
+          ctx.font = "12px sans-serif";
+          ctx.fillText(`Coche ${i + 1}`, x + bw / 2, H - 14);
+        });
+      }
+
+      err5In.addEventListener("input", render);
+      pIn.addEventListener("input", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

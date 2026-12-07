@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caso Real Completo (12 Fases) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">Proyecto End-to-End</span>
+          <span class="badge badge-success">Las 12 Fases Completas</span>
+        </div>
+        <h1>Caso Real Completo: Predicción de Fuga de Clientes (Churn)</h1>
+        <p class="lead">
+          Recorremos paso a paso un proyecto real completo (basado en el caso de telefonía de ML02): <strong>50.000 clientes</strong> de 52 provincias, con nulos, outliers, variables con <em>data leakage</em> y clases desbalanceadas (15 % de bajas).
+        </p>
+      </div>
+
+      <h2>Bloque 1: Entender y Explorar (Fases 1 a 4)</h2>
+      <div class="card">
+        <div class="card-title">Fase 1 y 2 · Negocio y Datos</div>
+        <ul style="margin-bottom:0;">
+          <li><strong>Problema:</strong> Predecir qué clientes se darán de baja el próximo mes para ofrecerles un descuento de retención.</li>
+          <li><strong>Tipo:</strong> Aprendizaje supervisado → <strong>Clasificación binaria</strong> (<code>baja</code>: 1 = Sí, 0 = No).</li>
+          <li><strong>Error más costoso:</strong> <strong>Falso Negativo (FN)</strong> (no detectar a un cliente que se va cuesta 300 € de pérdida; un Falso Positivo solo cuesta un cupón de 20 €). Priorizaremos <strong>Recall</strong> y <strong>F1</strong>.</li>
+        </ul>
+      </div>
+
+      <h3>Fase 3 y 4 · Inspección y EDA</h3>
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Carga, limpieza sin leakage y EDA</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+
+df = pd.read_csv("clientes_telefonia.csv").drop_duplicates()
+
+# 1. Eliminar columnas inútiles o con DATA LEAKAGE ANTES de nada:
+# - id_cliente: identificador único, no generaliza
+# - fecha_baja: ¡solo existe si el cliente ya se fue! (Leakage del futuro)
+df = df.drop(columns=["id_cliente", "fecha_baja"])
+
+X = df.drop(columns=["baja"])
+y = df["baja"].map({"No": 0, "Sí": 1})
+
+# 2. Split 80/20 ESTRATIFICADO (15% de bajas en train y en test)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, stratify=y, random_state=42
+)
+
+# 3. EDA solo sobre X_train:
+# - 'ingresos' tiene nulos y cola larga (un cliente con 350.000€) -> usar mediana + log1p
+# - 'provincia' tiene 52 categorías -> TargetEncoder (mejor que 52 columnas One-Hot)
+# - 'plan' tiene orden (Básico < Estándar < Premium) -> OrdinalEncoder</code></pre>
+      </div>
+
+      <h2>Bloque 2: Preparar Variables (Fases 5 y 6)</h2>
+      <p>Usamos <code>ColumnTransformer</code> para que cada tipo de columna reciba su tratamiento exacto dentro del <code>Pipeline</code> (cero <em>Data Leakage</em>):</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · ColumnTransformer completo</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder, OrdinalEncoder, TargetEncoder, FunctionTransformer
+
+num_cols = ["edad", "ingresos", "meses_contrato"]
+ord_cols = ["plan"]
+nom_cols = ["pago"]
+high_card_cols = ["provincia"]
+
+prep = ColumnTransformer([
+    ("num", Pipeline([
+        ("imp", SimpleImputer(strategy="median")),  # mediana por outliers
+        ("scaler", StandardScaler())
+    ]), num_cols),
+    ("ord", OrdinalEncoder(categories=[["Básico", "Estándar", "Premium"]]), ord_cols),
+    ("nom", OneHotEncoder(handle_unknown="ignore"), nom_cols),
+    ("prov", TargetEncoder(random_state=42), high_card_cols)
+])</code></pre>
+      </div>
+
+      <h2>Bloque 3: Modelar, Evaluar y Ajustar (Fases 7 a 10)</h2>
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Baseline, Comparativa con StratifiedKFold, GridSearchCV y Test</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+from sklearn.model_selection import StratifiedKFold, cross_validate, GridSearchCV
+from sklearn.metrics import classification_report, confusion_matrix
+import joblib
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+candidatos = {
+    "Baseline": DummyClassifier(strategy="most_frequent"),
+    "Logística": LogisticRegression(class_weight="balanced", max_iter=1000),
+    "RandomForest": RandomForestClassifier(class_weight="balanced", random_state=42, n_jobs=-1),
+    "HistGB": HistGradientBoostingClassifier(class_weight="balanced", random_state=42)
+}
+
+for nombre, clf in candidatos.items():
+    pipe = Pipeline([("prep", prep), ("clf", clf)])
+    res = cross_validate(pipe, X_train, y_train, cv=cv, scoring="f1")
+    print(f"{nombre:15s} | F1 val: {res['test_score'].mean():.3f}")
+
+# Ajustar hiperparámetros del ganador (HistGradientBoosting)
+pipe_best = Pipeline([("prep", prep), ("clf", HistGradientBoostingClassifier(class_weight="balanced", random_state=42))])
+grid = GridSearchCV(pipe_best, {"clf__max_depth": [4, 6, 8], "clf__learning_rate": [0.05, 0.1]}, cv=cv, scoring="f1")
+grid.fit(X_train, y_train)
+
+# Evaluación ÚNICA en test y guardado del Pipeline completo
+modelo_final = grid.best_estimator_
+y_pred = modelo_final.predict(X_test)
+print(classification_report(y_test, y_pred))
+joblib.dump(modelo_final, "modelo_churn_v1.joblib")</code></pre>
+      </div>
+
+      <h2>Bloque 4: Producción y Simulador Interactivo (Fases 11 y 12)</h2>
+      <p>Una vez guardado <code>modelo_churn_v1.joblib</code>, lo servimos con FastAPI / Streamlit. Prueba aquí el simulador final de inferencia:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🏆 Simulador en Producción: Predicción de Fuga de Cliente</div>
+          <span class="badge" id="churn-badge">—</span>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="ch-age">Edad: <span id="ch-age-val">26</span> años</label>
+            <input type="range" id="ch-age" min="18" max="80" value="26">
+          </div>
+          <div class="control-group">
+            <label for="ch-months">Meses de antigüedad: <span id="ch-months-val">4</span> meses</label>
+            <input type="range" id="ch-months" min="1" max="60" value="4">
+          </div>
+          <div class="control-group">
+            <label for="ch-plan">Plan contratado:</label>
+            <select id="ch-plan">
+              <option value="0">Básico</option>
+              <option value="1">Estándar</option>
+              <option value="2">Premium</option>
+            </select>
+          </div>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-box"><div class="metric-label">Probabilidad de Baja</div><div class="metric-val" id="ch-prob">—</div></div>
+          <div class="metric-box"><div class="metric-label">Acción de Negocio</div><div class="metric-val" id="ch-action" style="font-size:0.95rem;">—</div></div>
+        </div>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="despliegue.html" class="btn">← Despliegue (ML07)</a>
+        <a href="deep-learning.html" class="btn btn-primary">Siguiente: Puente a Deep Learning →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const ageIn = document.getElementById("ch-age");
+      const monIn = document.getElementById("ch-months");
+      const planIn = document.getElementById("ch-plan");
+
+      function render() {
+        const age = parseInt(ageIn.value, 10);
+        const mon = parseInt(monIn.value, 10);
+        const plan = parseInt(planIn.value, 10);
+
+        document.getElementById("ch-age-val").textContent = age;
+        document.getElementById("ch-months-val").textContent = mon;
+
+        // Logistic-like scoring
+        const z = 1.2 - 0.03 * age - 0.05 * mon - 0.45 * plan;
+        const p = 1 / (1 + Math.exp(-z));
+        document.getElementById("ch-prob").textContent = (p * 100).toFixed(1) + "%";
+
+        const badge = document.getElementById("churn-badge");
+        const act = document.getElementById("ch-action");
+        if (p >= 0.45) {
+          badge.className = "badge badge-danger";
+          badge.textContent = "Riesgo Alto de Fuga";
+          act.textContent = "Enviar cupón 20% dto";
+          act.style.color = "var(--danger)";
+        } else {
+          badge.className = "badge badge-success";
+          badge.textContent = "Cliente Estable";
+          act.textContent = "Sin acción necesaria";
+          act.style.color = "var(--success)";
+        }
+      }
+
+      ageIn.addEventListener("input", render);
+      monIn.addEventListener("input", render);
+      planIn.addEventListener("change", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

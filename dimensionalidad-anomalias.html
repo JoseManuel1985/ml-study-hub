@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PCA, t-SNE y Detección de Anomalías (ML06) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML06 · No Supervisado</span>
+          <span class="badge badge-purple">Reducción de Dimensionalidad</span>
+          <span class="badge badge-danger">Anomalías</span>
+        </div>
+        <h1>PCA, t-SNE / UMAP y Detección de Anomalías</h1>
+        <p class="lead">
+          Cómo resumir decenas de columnas en unas pocas sin perder la esencia (<strong>PCA</strong>), cómo visualizar datos complejos en 2D (<strong>t-SNE / UMAP</strong>) y cómo cazar casos raros (<strong>Isolation Forest</strong>).
+        </p>
+      </div>
+
+      <h2>1. PCA: Análisis de Componentes Principales (<code>PCA</code>)</h2>
+      <p>
+        Imagina que tienes altura y peso muy correlacionados. En lugar de guardar 2 columnas casi repetidas, PCA gira los ejes para encontrar la dirección de <strong>máxima varianza</strong> (<code>PC1</code>, que representaría "tamaño corporal") y una segunda dirección perpendicular (<code>PC2</code>, "complexión").
+      </p>
+      <ul>
+        <li><strong>¡Imprescindible escalar antes!</strong> Si no usas <code>StandardScaler()</code> dentro de un <code>Pipeline</code>, la variable con números más grandes absorberá el 99% de la varianza falsamente.</li>
+        <li><strong>¿Cuántas componentes conservar?</strong>
+          <ul>
+            <li>Umbral de varianza acumulada: conservar las necesarias para llegar al <strong>80% – 95%</strong> (<code>PCA(n_components=0.95)</code>).</li>
+            <li><strong>Criterio de Kaiser:</strong> Conservar componentes con autovalor &gt; 1.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">📐 Simulador de PCA: Proyección de 2D a 1D (PC1)</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="pca-angle">Ángulo del eje PC1: <span id="pca-ang-val">35</span>°</label>
+            <input type="range" id="pca-angle" min="0" max="175" value="35">
+          </div>
+          <div class="control-group">
+            <label>Objetivo:</label>
+            <span style="font-size:0.84rem; color:var(--text-muted);">Gira el eje hasta <strong>maximizar la varianza explicada</strong> (el eje óptimo está cerca de 35°).</span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="pca-canvas" width="600" height="290"></canvas>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-box"><div class="metric-label">Varianza explicada por PC1</div><div class="metric-val" id="pca-var">—</div></div>
+        </div>
+      </div>
+
+      <h2>2. Visualización No Lineal: t-SNE y UMAP</h2>
+      <p>
+        PCA solo captura relaciones lineales. Para visualizar datos complejos (imágenes, textos) en 2D se usan <strong>t-SNE</strong> (<code>sklearn.manifold.TSNE</code>) y <strong>UMAP</strong> (<code>umap-learn</code>).
+      </p>
+      <div class="callout callout-warn">
+        <div class="callout-title">⚠️ Regla clave sobre t-SNE y UMAP</div>
+        Preservan muy bien los vecinos cercanos, pero <strong>distorsionan las distancias globales</strong>. Úsalos <strong>solo para visualizar</strong>, nunca como paso previo para K-Means ni para entrenar modelos.
+      </div>
+
+      <h2>3. Detección de Anomalías: Isolation Forest, DBSCAN y LOF</h2>
+      <p>Busca observaciones raras (puntuales, contextuales o colectivas) sin tener ejemplos etiquetados:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Algoritmo</th><th>Cómo funciona</th><th>Punto fuerte / débil</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Isolation Forest</strong></td><td>Hace cortes aleatorios en las variables. Las anomalías se aíslan en <strong>menos cortes</strong> (menor profundidad).</td><td>Muy rápido en datos grandes; no requiere escalar. Sensible a <code>contamination</code>.</td></tr>
+            <tr><td><strong>DBSCAN</strong></td><td>Marca como ruido (<code>-1</code>) los puntos en zonas de baja densidad.</td><td>Falla si las anomalías forman un grupo denso (anomalías colectivas).</td></tr>
+            <tr><td><strong>LOF (Local Outlier Factor)</strong></td><td>Compara la densidad de un punto con la de sus vecinos inmediatos.</td><td>Detecta muy bien <strong>anomalías locales</strong> que Isolation Forest pasa por alto.</td></tr>
+            <tr><td><strong>One-Class SVM</strong></td><td>Aprende una frontera alrededor de los datos normales.</td><td>Ideal en <strong>semisupervisado</strong> (cuando solo tienes ejemplos normales).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Pipeline con PCA + Isolation Forest</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import IsolationForest
+
+# 1. PCA dentro de Pipeline (conserva 95% de varianza)
+pipe_pca = make_pipeline(StandardScaler(), PCA(n_components=0.95), LogisticRegression())
+pipe_pca.fit(X_train, y_train)
+
+# 2. Isolation Forest para anomalías (-1 = anomalía, 1 = normal)
+iso = IsolationForest(n_estimators=100, contamination=0.05, random_state=42)
+etiquetas = iso.fit_predict(X)
+puntuacion = -iso.score_samples(X)  # Mayor puntuación = más anómalo</code></pre>
+      </div>
+
+      <div class="callout callout-info">
+        <div class="callout-title">📊 Ejemplos Reales: Cómo se ven los resultados y sus métricas</div>
+        • <strong>PCA en <code>Breast Cancer</code>:</strong> De 30 columnas bajamos a <strong>10 componentes</strong> conservando el <strong>95% de la varianza</strong>. Con <code>LogisticRegression</code>, el acierto en validación pasa de <code>0,974</code> (30 cols) a <code>0,977</code> (10 PCs).<br>
+        • <strong>Isolation Forest en <code>Shuttle</code> (49.097 lecturas, 7,15% fallos):</strong> <code>F1 = 0,96 | ROC-AUC = 0,997</code>. Si cambias <code>contamination</code> al 3%, el F1 cae a <code>0,59</code>.<br>
+        <a href="metricas-no-supervisado.html" class="btn btn-sm btn-primary" style="margin-top:0.5rem;">Ir al Laboratorio de Métricas No Supervisadas →</a>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="clustering.html" class="btn">← Clustering</a>
+        <a href="despliegue.html" class="btn btn-primary">Siguiente: Despliegue (ML07) →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const angIn = document.getElementById("pca-angle");
+      const angVal = document.getElementById("pca-ang-val");
+      const canvas = document.getElementById("pca-canvas");
+      const ctx = canvas.getContext("2d");
+
+      // Generate correlated 2D cloud centered at (0,0)
+      const pts = [];
+      for (let i = -12; i <= 12; i++) {
+        const x = i * 0.032;
+        const y = x * 0.72 + ((i % 3) - 1) * 0.045;
+        pts.push([x, y]);
+      }
+
+      const totalVar = pts.reduce((s, [x, y]) => s + x * x + y * y, 0);
+
+      function render() {
+        const deg = parseInt(angIn.value, 10);
+        angVal.textContent = deg;
+        const rad = (-deg * Math.PI) / 180;
+        const ux = Math.cos(rad), uy = Math.sin(rad);
+
+        let projVar = 0;
+        pts.forEach(([x, y]) => {
+          const dot = x * ux + y * uy;
+          projVar += dot * dot;
+        });
+        const ratio = (projVar / totalVar) * 100;
+        document.getElementById("pca-var").textContent = ratio.toFixed(1) + "%";
+
+        const W = canvas.width, H = canvas.height;
+        const cx = W / 2, cy = H / 2, scale = W * 0.9;
+        ctx.clearRect(0, 0, W, H);
+
+        // PC1 line
+        ctx.strokeStyle = "#4f46e5";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - ux * 260, cy - uy * 260);
+        ctx.lineTo(cx + ux * 260, cy + uy * 260);
+        ctx.stroke();
+
+        // Points and projections
+        pts.forEach(([x, y]) => {
+          const px = cx + x * scale, py = cy + y * scale;
+          const dot = x * ux + y * uy;
+          const projX = cx + dot * ux * scale;
+          const projY = cy + dot * uy * scale;
+
+          ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(projX, projY); ctx.stroke();
+
+          ctx.fillStyle = "#0ea5e9";
+          ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.arc(projX, projY, 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      angIn.addEventListener("input", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

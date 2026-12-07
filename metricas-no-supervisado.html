@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Métricas No Supervisadas: Laboratorio Completo — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML05 y ML06 · Evaluación</span>
+          <span class="badge badge-purple">No Supervisado</span>
+        </div>
+        <h1>Métricas No Supervisadas: Clustering, PCA y Anomalías</h1>
+        <p class="lead">
+          Cuando <strong>no hay columna objetivo <code>y</code></strong>, no podemos contar aciertos. Medimos la <strong>calidad geométrica</strong> (compacidad, separación, varianza explicada) o usamos métricas especiales para anomalías raras.
+        </p>
+      </div>
+
+      <h2>1. Clustering: Ejemplo Paso a Paso de Silhouette Score</h2>
+      <p>Tenemos 6 puntos en una línea divididos en 2 grupos (ML05): <strong>Grupo A = {1, 2, 4}</strong> y <strong>Grupo B = {10, 11, 13}</strong>. Vamos a calcular el Silhouette del punto <code>4</code>:</p>
+      <div class="formula-box">
+        s = (b − a) / max(a, b) &nbsp;&nbsp;∈ [−1, +1]
+      </div>
+      <ul>
+        <li><strong>a (cohesión interna):</strong> Distancia media del punto <code>4</code> a sus compañeros de grupo (1 y 2): <code>(|4−1| + |4−2|) / 2 = (3 + 2) / 2 = <strong>2,5</strong></code>.</li>
+        <li><strong>b (separación al vecino):</strong> Distancia media del punto <code>4</code> al grupo más cercano (Grupo B: 10, 11, 13): <code>(6 + 7 + 9) / 3 = <strong>7,33</strong></code>.</li>
+        <li><strong>Silhouette del punto 4:</strong> <code>(7,33 − 2,5) / 7,33 = <strong>+0,66</strong></code> (bien agrupado; si fuera cercano a 0 estaría en la frontera; si fuera negativo estaría mal asignado).</li>
+      </ul>
+
+      <h2>🧪 Laboratorio Interactivo: Método del Codo + Silhouette (Mall Customers)</h2>
+      <p>Haz clic en cada valor de <code>K</code> (2 a 6) para ver cómo evolucionan la <strong>Inercia</strong> y el <strong>Silhouette</strong> en el caso real de <em>Mall Customers</em>:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">📐 Explorador de K óptimo (Codo + Silhouette + Davies-Bouldin)</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="ns-k">Elegir K clusters: <span id="ns-k-val">5</span></label>
+            <input type="range" id="ns-k" min="2" max="6" value="5">
+          </div>
+          <div class="control-group">
+            <label>Regla de oro:</label>
+            <span style="font-size:0.84rem; color:var(--text-muted);">Busca el codo de la Inercia + el <strong>máximo</strong> de Silhouette + el <strong>mínimo</strong> de Davies-Bouldin.</span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="ns-canvas" width="760" height="230"></canvas>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-box"><div class="metric-label">Inercia (WCSS)</div><div class="metric-val" id="ns-iner">66</div></div>
+          <div class="metric-box"><div class="metric-label">Silhouette (↑ mejor)</div><div class="metric-val" id="ns-sil">0.555</div></div>
+          <div class="metric-box"><div class="metric-label">Davies-Bouldin (↓ mejor)</div><div class="metric-val" id="ns-db">0.57</div></div>
+          <div class="metric-box"><div class="metric-label">Conclusión</div><div class="metric-val" id="ns-msg" style="font-size:0.9rem;">¡K óptimo!</div></div>
+        </div>
+      </div>
+
+      <h2>2. Métricas de PCA y Detección de Anomalías</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📉 PCA: Varianza Explicada y Kaiser</div>
+          <p class="card-desc">Ejemplo con autovalores: <code>[2.7, 1.5, 0.9, 0.5, 0.25, 0.15]</code> (suman 6,0):</p>
+          <ul style="font-size:0.88rem; margin-bottom:0;">
+            <li><strong>% Varianza PC1:</strong> 2,7 / 6,0 = <strong>45%</strong>.</li>
+            <li><strong>Varianza acumulada (PC1+PC2):</strong> (2,7 + 1,5) / 6,0 = <strong>70%</strong>.</li>
+            <li><strong>Criterio de Kaiser (&gt; 1):</strong> Solo PC1 (2,7) y PC2 (1,5) superan 1 → conservamos <strong>2 componentes</strong>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">🚨 Anomalías: ROC-AUC vs Average Precision</div>
+          <p class="card-desc">Caso real <em>Tiroides</em> (ML06, solo 2,5% de anomalías):</p>
+          <ul style="font-size:0.88rem; margin-bottom:0;">
+            <li><strong>ROC-AUC = 0,97</strong> (parece casi perfecto porque hay muchos sanos fáciles).</li>
+            <li><strong>Average Precision (PR-AUC) = 0,41</strong> (revela que hay bastantes falsas alarmas).</li>
+            <li><strong>Precision@k:</strong> Si solo puedes revisar 50 casos al mes, mide cuántos de esos 50 son anomalías reales.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Evaluación de Clustering y PCA</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.metrics import silhouette_score, davies_bouldin_score, adjusted_rand_score
+
+print("Inercia:", kmeans.inertia_)
+print("Silhouette (mayor es mejor):", silhouette_score(X_esc, labels))
+print("Davies-Bouldin (menor es mejor):", davies_bouldin_score(X_esc, labels))
+
+# Si tienes una etiqueta externa solo para validar concordancia:
+print("ARI:", adjusted_rand_score(etiqueta_real, labels))
+
+# En PCA:
+print("Varianza por componente:", pca.explained_variance_ratio_)
+print("Varianza acumulada:", pca.explained_variance_ratio_.cumsum())</code></pre>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="dimensionalidad-anomalias.html" class="btn">← PCA, t-SNE y Anomalías</a>
+        <a href="despliegue.html" class="btn btn-primary">Siguiente: Despliegue (ML07) →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const kIn = document.getElementById("ns-k");
+      const canvas = document.getElementById("ns-canvas");
+      const ctx = canvas.getContext("2d");
+
+      // Mall Customers realistic metrics for K=2..6
+      const data = {
+        2: { iner: 270, sil: 0.30, db: 1.15, msg: "Underfitting (mezcla perfiles)" },
+        3: { iner: 158, sil: 0.46, db: 0.78, msg: "Mejora, aún agrupa mucho" },
+        4: { iner: 109, sil: 0.49, db: 0.70, msg: "Casi óptimo" },
+        5: { iner: 66,  sil: 0.555, db: 0.57, msg: "¡K óptimo! (Codo + Máx Sil)" },
+        6: { iner: 55,  sil: 0.538, db: 0.65, msg: "Empieza a fragmentar" }
+      };
+
+      function render() {
+        const kSel = parseInt(kIn.value, 10);
+        document.getElementById("ns-k-val").textContent = kSel;
+        const d = data[kSel];
+        document.getElementById("ns-iner").textContent = d.iner;
+        document.getElementById("ns-sil").textContent = d.sil.toFixed(3);
+        document.getElementById("ns-db").textContent = d.db.toFixed(2);
+        const msgEl = document.getElementById("ns-msg");
+        msgEl.textContent = d.msg;
+        msgEl.style.color = kSel === 5 ? "var(--success)" : "var(--text-main)";
+
+        const W = canvas.width, H = canvas.height, pad = 45;
+        ctx.clearRect(0, 0, W, H);
+        const ks = [2, 3, 4, 5, 6];
+        const mx = k => pad + ((k - 2) / 4) * (W - 2 * pad);
+        const myIner = v => H - pad - (v / 300) * (H - 2 * pad);
+
+        // Axes
+        ctx.strokeStyle = "#94a3b8";
+        ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, H - pad); ctx.lineTo(W - pad, H - pad); ctx.stroke();
+
+        // Elbow curve
+        ctx.strokeStyle = "#4f46e5";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ks.forEach((k, i) => {
+          const x = mx(k), y = myIner(data[k].iner);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Points
+        ks.forEach(k => {
+          const x = mx(k), y = myIner(data[k].iner);
+          ctx.fillStyle = k === kSel ? "#10b981" : "#4f46e5";
+          ctx.beginPath(); ctx.arc(x, y, k === kSel ? 8 : 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#475569";
+          ctx.font = "12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`K=${k}`, x, H - 15);
+        });
+
+        ctx.fillStyle = "#64748b";
+        ctx.textAlign = "left";
+        ctx.fillText("Curva del Codo (Inercia WCSS)", pad + 10, 24);
+      }
+
+      kIn.addEventListener("input", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

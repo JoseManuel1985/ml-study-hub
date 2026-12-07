@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Regresión Lineal y Polinómica (ML03) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML03 · Supervisado</span>
+          <span class="badge badge-secondary">Regresión</span>
+        </div>
+        <h1>Regresión Lineal y Polinómica</h1>
+        <p class="lead">
+          Cómo predecir valores numéricos continuos trazando la mejor recta (o curva) posible, y cómo detectar si tu modelo está pecando de simple (<strong>Underfitting</strong>) o memorizando ruido (<strong>Overfitting</strong>).
+        </p>
+      </div>
+
+      <h2>1. Regresión Lineal (<code>LinearRegression</code>)</h2>
+      <p>
+        La regresión lineal busca una fórmula matemática que relacione las variables de entrada con el número que queremos predecir:
+      </p>
+      <div class="formula-box">
+        Simple: y = β₀ + β₁ · x + ε &nbsp;&nbsp;|&nbsp;&nbsp; Múltiple: y = β₀ + β₁x₁ + β₂x₂ + ... + βₙxₙ + ε
+      </div>
+      <ul>
+        <li><strong>β₀ (<code>intercept_</code>):</strong> El valor base cuando todas las variables valen 0.</li>
+        <li><strong>βᵢ (<code>coef_</code>):</strong> Cuánto sube o baja la predicción por cada unidad que aumenta la variable xᵢ.</li>
+        <li><strong>Cómo aprende:</strong> Usa <em>Mínimos Cuadrados Ordinarios</em> (minimiza la suma de los cuadrados de los errores verticales, llamados <strong>residuos</strong>). Tiene solución matemática exacta e instantánea.</li>
+      </ul>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">✅ Ventajas</div>
+          <p class="card-desc">Muy rápida, sin hiperparámetros complejos que ajustar y <strong>totalmente interpretable</strong> (puedes leer los coeficientes como una receta).</p>
+        </div>
+        <div class="card">
+          <div class="card-title">⚠️ Limitaciones</div>
+          <p class="card-desc">Solo captura relaciones en línea recta. Si tienes variables muy correlacionadas (<strong>multicolinealidad</strong>), los coeficientes se vuelven locos e inestables.</p>
+        </div>
+      </div>
+
+      <h2>2. Regresión Polinómica (<code>PolynomialFeatures</code>)</h2>
+      <p>
+        ¿Y si los datos forman una curva (ej. fertilizante vs cosecha, donde pasarse de dosis quema la planta)? No cambiamos el algoritmo: <strong>creamos nuevas columnas elevando las variables a potencias</strong> (x², x³...) y luego aplicamos <code>LinearRegression</code>.
+      </p>
+      <ul>
+        <li><strong><code>degree=1</code>:</strong> Recta normal.</li>
+        <li><strong><code>degree=2 o 3</code>:</strong> Curvas suaves (lo más habitual).</li>
+        <li><strong><code>degree &gt; 5</code>:</strong> Peligro extremo de <strong>Overfitting</strong> y explosión combinatoria de columnas.</li>
+      </ul>
+
+      <h2>🧪 Laboratorio Interactivo: Grado Polinómico, Residuos y Overfitting</h2>
+      <p>Sube el grado del polinomio con el deslizador y observa cómo el error en <strong>Train</strong> (azul) sigue bajando mientras que el error en <strong>Validación</strong> (naranja) se dispara a partir de cierto grado:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">📈 Simulador de Ajuste Lineal vs Polinómico</div>
+          <span class="badge" id="poly-diag-badge">Buen ajuste</span>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="poly-dataset">Forma de los datos reales:</label>
+            <select id="poly-dataset">
+              <option value="curve">Relación curva (Fertilizante vs Cosecha)</option>
+              <option value="linear">Relación casi lineal (Cilindrada vs CO₂)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="poly-degree">Grado del polinomio (degree): <span id="poly-deg-val">1</span></label>
+            <input type="range" id="poly-degree" min="1" max="8" value="1">
+          </div>
+          <div class="control-group" style="justify-content:center;">
+            <label style="justify-content:flex-start; gap:0.5rem; cursor:pointer;">
+              <input type="checkbox" id="poly-residuals" checked>
+              Mostrar residuos (errores verticales)
+            </label>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="poly-canvas" width="820" height="340"></canvas>
+        </div>
+
+        <div class="metrics-bar">
+          <div class="metric-box">
+            <div class="metric-label">RMSE Train (15 pts)</div>
+            <div class="metric-val" id="poly-rmse-train">0.0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">RMSE Validación (8 pts)</div>
+            <div class="metric-val" id="poly-rmse-val">0.0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">R² Train</div>
+            <div class="metric-val" id="poly-r2-train">0.00</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Diagnóstico</div>
+            <div class="metric-val" id="poly-diag-text" style="font-size:0.95rem;">—</div>
+          </div>
+        </div>
+      </div>
+
+      <h2>3. Validación Cruzada (K-Fold) en Regresión</h2>
+      <div class="callout callout-warn">
+        <div class="callout-title">⚠️ ¡Cuidado con <code>cv=5</code> sin barajar en Regresión!</div>
+        En <code>scikit-learn</code>, cuando pasas <code>cv=5</code> a un modelo de regresión, hace K-Fold <strong>sin barajar las filas</strong>. Si tu CSV viene ordenado por marca de coche (como <code>FuelConsumption.csv</code>), un fold solo tendrá marcas caras y otro marcas baratas. Usa siempre:<br>
+        <code>cv = KFold(n_splits=5, shuffle=True, random_state=42)</code>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Regresión Polinómica en Pipeline + K-Fold</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import KFold, cross_validate
+
+# include_bias=False porque LinearRegression ya añade el intercepto
+modelo = make_pipeline(
+    PolynomialFeatures(degree=2, include_bias=False),
+    StandardScaler(),
+    LinearRegression()
+)
+
+cv = KFold(n_splits=5, shuffle=True, random_state=42)
+res = cross_validate(
+    modelo, X_train, y_train, cv=cv,
+    scoring="neg_root_mean_squared_error",
+    return_train_score=True
+)
+
+# scikit-learn devuelve el RMSE en negativo para maximizarlo
+print("RMSE train:", -res["train_score"].mean())
+print("RMSE val:  ", -res["test_score"].mean())</code></pre>
+      </div>
+
+      <div class="callout callout-info">
+        <div class="callout-title">📊 Ejemplo Sencillo: Cómo se ve la salida y sus métricas (FuelConsumption.csv)</div>
+        Al entrenar una <code>LinearRegression</code> con 3 variables (<code>cilindrada</code>, <code>cilindros</code>, <code>consumo</code>), el modelo aprende esta fórmula exacta:<br>
+        <code>CO₂ = 67,3 + 11,2·cilindrada + 7,2·cilindros + 9,5·consumo</code><br>
+        • <strong>Predicción para un coche</strong> (2.0L, 4 cil., 8.5 L/100km): <code>67,3 + 22,4 + 28,8 + 80,75 = <strong>199,3 g/km</strong></code>.<br>
+        • <strong>Métricas en Test:</strong> Baseline (<code>DummyRegressor</code>): <code>RMSE = 64,5 | R² = −0,01</code> → Regresión Lineal: <code>MAE = 16,7 g/km | RMSE = 22,6 g/km | R² = 0,876</code>.
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="eda.html" class="btn">← Cómo hacer un EDA</a>
+        <a href="regresion-regularizada.html" class="btn btn-primary">Siguiente: Ridge, Lasso, Elastic Net y Métricas →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const dsSel = document.getElementById("poly-dataset");
+      const degInput = document.getElementById("poly-degree");
+      const degVal = document.getElementById("poly-deg-val");
+      const resCheck = document.getElementById("poly-residuals");
+      const canvas = document.getElementById("poly-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const dataSets = {
+        curve: {
+          train: [
+            [0.5, 2.2], [1.1, 3.1], [1.8, 4.7], [2.4, 5.5], [3.0, 6.8],
+            [3.7, 7.2], [4.3, 8.1], [5.0, 8.4], [5.6, 8.0], [6.2, 7.6],
+            [6.9, 6.5], [7.5, 5.9], [8.1, 4.3], [8.8, 3.4], [9.4, 2.1]
+          ],
+          val: [
+            [0.8, 2.7], [2.1, 5.0], [3.4, 7.0], [4.7, 8.2],
+            [5.9, 7.9], [7.2, 6.1], [8.5, 3.9], [9.1, 2.5]
+          ]
+        },
+        linear: {
+          train: [
+            [0.6, 1.8], [1.2, 2.5], [1.9, 3.0], [2.5, 3.9], [3.1, 4.1],
+            [3.8, 5.2], [4.4, 5.5], [5.1, 6.3], [5.7, 6.6], [6.4, 7.5],
+            [7.0, 7.9], [7.6, 8.7], [8.2, 9.0], [8.9, 9.7], [9.5, 10.2]
+          ],
+          val: [
+            [1.0, 2.2], [2.2, 3.4], [3.5, 4.6], [4.8, 5.9],
+            [6.0, 7.0], [7.3, 8.2], [8.6, 9.4], [9.2, 9.9]
+          ]
+        }
+      };
+
+      // Solve polynomial regression via normal equations with tiny ridge for numerical stability
+      function fitPoly(points, degree) {
+        const m = degree + 1;
+        const A = Array.from({ length: m }, () => new Array(m).fill(0));
+        const b = new Array(m).fill(0);
+
+        for (const [xRaw, y] of points) {
+          const x = (xRaw - 5) / 5; // scale x to [-1, 1] for stability
+          const xp = [1];
+          for (let j = 1; j < m; j++) xp.push(xp[j - 1] * x);
+          for (let i = 0; i < m; i++) {
+            b[i] += xp[i] * y;
+            for (let j = 0; j < m; j++) A[i][j] += xp[i] * xp[j];
+          }
+        }
+        for (let i = 0; i < m; i++) A[i][i] += 1e-6;
+
+        // Gaussian elimination
+        for (let i = 0; i < m; i++) {
+          let maxR = i;
+          for (let k = i + 1; k < m; k++) if (Math.abs(A[k][i]) > Math.abs(A[maxR][i])) maxR = k;
+          [A[i], A[maxR]] = [A[maxR], A[i]];
+          [b[i], b[maxR]] = [b[maxR], b[i]];
+          const div = A[i][i] || 1e-12;
+          for (let j = i; j < m; j++) A[i][j] /= div;
+          b[i] /= div;
+          for (let k = 0; k < m; k++) {
+            if (k === i) continue;
+            const factor = A[k][i];
+            for (let j = i; j < m; j++) A[k][j] -= factor * A[i][j];
+            b[k] -= factor * b[i];
+          }
+        }
+        return function predict(xRaw) {
+          const x = (xRaw - 5) / 5;
+          let sum = 0, xp = 1;
+          for (let i = 0; i < m; i++) {
+            sum += b[i] * xp;
+            xp *= x;
+          }
+          return sum;
+        };
+      }
+
+      function calcMetrics(pts, predFn) {
+        const n = pts.length;
+        let sse = 0, sumY = 0;
+        pts.forEach(([x, y]) => {
+          const e = y - predFn(x);
+          sse += e * e;
+          sumY += y;
+        });
+        const meanY = sumY / n;
+        let sst = 0;
+        pts.forEach(([, y]) => sst += (y - meanY) ** 2);
+        return { rmse: Math.sqrt(sse / n), r2: 1 - sse / (sst || 1) };
+      }
+
+      function render() {
+        const ds = dataSets[dsSel.value];
+        const deg = parseInt(degInput.value, 10);
+        degVal.textContent = deg;
+
+        const pred = fitPoly(ds.train, deg);
+        const mTrain = calcMetrics(ds.train, pred);
+        const mVal = calcMetrics(ds.val, pred);
+
+        document.getElementById("poly-rmse-train").textContent = mTrain.rmse.toFixed(2);
+        document.getElementById("poly-rmse-val").textContent = mVal.rmse.toFixed(2);
+        document.getElementById("poly-r2-train").textContent = mTrain.r2.toFixed(2);
+
+        const badge = document.getElementById("poly-diag-badge");
+        const diagText = document.getElementById("poly-diag-text");
+        if (mTrain.rmse > 1.0 && mVal.rmse > 1.0) {
+          badge.className = "badge badge-warning";
+          badge.textContent = "Underfitting (Subajuste)";
+          diagText.textContent = "Underfitting";
+          diagText.style.color = "var(--warning)";
+        } else if (mVal.rmse > mTrain.rmse * 1.7 && deg >= 5) {
+          badge.className = "badge badge-danger";
+          badge.textContent = "Overfitting (Sobreajuste)";
+          diagText.textContent = "Overfitting";
+          diagText.style.color = "var(--danger)";
+        } else {
+          badge.className = "badge badge-success";
+          badge.textContent = "Buen ajuste (Generaliza bien)";
+          diagText.textContent = "Buen ajuste";
+          diagText.style.color = "var(--success)";
+        }
+
+        // Draw Canvas
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        const pad = 42;
+        const mapX = x => pad + (x / 10) * (W - 2 * pad);
+        const mapY = y => H - pad - (y / 11.5) * (H - 2 * pad);
+
+        // Axes
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad, pad); ctx.lineTo(pad, H - pad); ctx.lineTo(W - pad, H - pad);
+        ctx.stroke();
+
+        // Residuals
+        if (resCheck.checked) {
+          ctx.strokeStyle = "rgba(239, 68, 68, 0.5)";
+          ctx.setLineDash([4, 3]);
+          ds.train.forEach(([x, y]) => {
+            ctx.beginPath();
+            ctx.moveTo(mapX(x), mapY(y));
+            ctx.lineTo(mapX(x), mapY(pred(x)));
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+        }
+
+        // Curve
+        ctx.strokeStyle = "#4f46e5";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let px = 0.2; px <= 9.8; px += 0.1) {
+          const cx = mapX(px), cy = mapY(pred(px));
+          if (px === 0.2) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+
+        // Train points
+        ds.train.forEach(([x, y]) => {
+          ctx.fillStyle = "#0ea5e9";
+          ctx.beginPath();
+          ctx.arc(mapX(x), mapY(y), 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Val points
+        ds.val.forEach(([x, y]) => {
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(mapX(x), mapY(y), 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Legend
+        ctx.fillStyle = "#64748b";
+        ctx.font = "12px sans-serif";
+        ctx.fillText("● Train (azul)   ● Validación (naranja)   — Modelo", pad + 10, 24);
+      }
+
+      dsSel.addEventListener("change", render);
+      degInput.addEventListener("input", render);
+      resCheck.addEventListener("change", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

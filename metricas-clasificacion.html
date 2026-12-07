@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Métricas de Clasificación: Laboratorio Completo — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML04 · Evaluación</span>
+          <span class="badge badge-danger">Clasificación Supervisada</span>
+        </div>
+        <h1>Métricas de Clasificación: Ejemplo Completo y Costes</h1>
+        <p class="lead">
+          En clasificación no medimos distancias, contamos aciertos y errores. Pero <strong>no todos los errores cuestan lo mismo</strong>. Aquí resolveremos un caso real de fraude bancario (Ejercicio 3 de ML04) para entender cada métrica.
+        </p>
+      </div>
+
+      <h2>1. Ejemplo Completo: Detección de Fraude (10.000 transacciones)</h2>
+      <p>Un banco analiza <strong>10.000 operaciones</strong>: 9.900 son legítimas (0) y <strong>100 son fraude (1)</strong>. Un modelo detecta 80 fraudes reales, pero marca por error 150 operaciones legítimas:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Predicho: Legítima (0)</th><th>Predicho: Fraude (1)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Real: Legítima (0)</strong></td><td style="background:var(--success-soft);"><strong>VN = 9.750</strong> (acierto)</td><td style="background:var(--warning-soft);"><strong>FP = 150</strong> (falsa alarma · 20 €/caso)</td></tr>
+            <tr><td><strong>Real: Fraude (1)</strong></td><td style="background:var(--danger-soft);"><strong>FN = 20</strong> (fraude colado · 1.000 €/caso)</td><td style="background:var(--success-soft);"><strong>VP = 80</strong> (fraude cazado)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📊 Cálculo de Métricas</div>
+          <ul style="font-size:0.9rem; margin-bottom:0;">
+            <li><strong>Accuracy</strong> = (80 + 9.750) / 10.000 = <strong>98,3%</strong>.<br><em>¡Ojo! Un modelo tonto que diga siempre "No fraude" saca 99,0% y no caza ninguno.</em></li>
+            <li><strong>Precision</strong> = 80 / (80 + 150) = <strong>34,8%</strong>.<br><em>De cada 100 alertas que revisa el banco, 35 son fraude real.</em></li>
+            <li><strong>Recall</strong> = 80 / (80 + 20) = <strong>80,0%</strong>.<br><em>El modelo caza el 80% de todos los fraudes reales.</em></li>
+            <li><strong>F1-Score</strong> = 2 · (0,348 · 0,80) / (0,348 + 0,80) = <strong>0,485</strong>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">💶 Impacto Económico (Coste)</div>
+          <p style="font-size:0.9rem;">
+            • Coste de 150 Falsas Alarmas (FP): 150 × 20 € = <strong>3.000 €</strong><br>
+            • Coste de 20 Fraudes sin detectar (FN): 20 × 1.000 € = <strong>20.000 €</strong><br>
+            • <strong>Coste total con modelo: 23.000 €</strong> (frente a 100.000 € sin modelo).
+          </p>
+          <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:0;">
+            <em>Conclusión:</em> Como el FN es 50 veces más caro que el FP, aquí manda el <strong>Recall</strong>, no la Accuracy.
+          </p>
+        </div>
+      </div>
+
+      <h2>🧪 Laboratorio Interactivo: Crea tu propia Matriz de Confusión</h2>
+      <p>Modifica los valores de <strong>VP, FP, FN, VN</strong> y observa cómo cambian todas las métricas y el coste total del negocio:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🎛️ Calculadora Interactiva de Métricas y Coste</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="mc-vp">VP (Fraudes cazados): <span id="mc-vp-v">80</span></label>
+            <input type="range" id="mc-vp" min="0" max="100" value="80">
+          </div>
+          <div class="control-group">
+            <label for="mc-fp">FP (Falsas alarmas · 20€): <span id="mc-fp-v">150</span></label>
+            <input type="range" id="mc-fp" min="0" max="500" step="10" value="150">
+          </div>
+          <div class="control-group">
+            <label for="mc-vn">VN (Legítimas correctas): <span id="mc-vn-v">9750</span></label>
+            <input type="range" id="mc-vn" min="9400" max="9900" step="10" value="9750">
+          </div>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-box"><div class="metric-label">FN (Se colaron)</div><div class="metric-val" id="mc-fn" style="color:var(--danger);">20</div></div>
+          <div class="metric-box"><div class="metric-label">Accuracy</div><div class="metric-val" id="mc-acc">98.3%</div></div>
+          <div class="metric-box"><div class="metric-label">Precision</div><div class="metric-val" id="mc-prec">34.8%</div></div>
+          <div class="metric-box"><div class="metric-label">Recall</div><div class="metric-val" id="mc-rec">80.0%</div></div>
+          <div class="metric-box"><div class="metric-label">F1-Score</div><div class="metric-val" id="mc-f1">0.49</div></div>
+          <div class="metric-box"><div class="metric-label">Coste Total</div><div class="metric-val" id="mc-cost" style="color:var(--warning);">23.000€</div></div>
+        </div>
+      </div>
+
+      <h2>2. ¿Y si tengo 3 o más clases? (Multiclase)</h2>
+      <p>En problemas multiclase (como <em>Iris</em> o <em>Obesity</em>) la matriz es de <code>N × N</code> y `classification_report` te da dos medias:</p>
+      <ul>
+        <li><strong><code>macro avg</code>:</strong> Media simple de todas las clases (todas pesan igual). Úsala si las clases pequeñas son igual de importantes.</li>
+        <li><strong><code>weighted avg</code>:</strong> Media ponderada por el número de ejemplos de cada clase.</li>
+      </ul>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Reporte completo y PR-AUC para datos desbalanceados</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.metrics import (
+    confusion_matrix, classification_report,
+    roc_auc_score, average_precision_score
+)
+
+print(confusion_matrix(y_test, y_pred))
+print(classification_report(y_test, y_pred))
+
+y_prob = modelo.predict_proba(X_test)[:, 1]
+print("ROC-AUC:", roc_auc_score(y_test, y_prob))
+# Más exigente y realista cuando hay muy pocos positivos (<5%):
+print("PR-AUC (Average Precision):", average_precision_score(y_test, y_prob))</code></pre>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="clasificacion-svm-metricas.html" class="btn">← SVM y Umbral de Decisión</a>
+        <a href="clustering.html" class="btn btn-primary">Siguiente: Clustering (No Supervisado) →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const vpIn = document.getElementById("mc-vp");
+      const fpIn = document.getElementById("mc-fp");
+      const vnIn = document.getElementById("mc-vn");
+
+      function render() {
+        const vp = parseInt(vpIn.value, 10);
+        const fn = 100 - vp; // 100 total frauds
+        const fp = parseInt(fpIn.value, 10);
+        const vn = parseInt(vnIn.value, 10);
+
+        document.getElementById("mc-vp-v").textContent = vp;
+        document.getElementById("mc-fp-v").textContent = fp;
+        document.getElementById("mc-vn-v").textContent = vn;
+        document.getElementById("mc-fn").textContent = fn;
+
+        const total = vp + fn + fp + vn;
+        const acc = (vp + vn) / total;
+        const prec = vp + fp > 0 ? vp / (vp + fp) : 0;
+        const rec = vp / 100;
+        const f1 = prec + rec > 0 ? (2 * prec * rec) / (prec + rec) : 0;
+        const cost = fp * 20 + fn * 1000;
+
+        document.getElementById("mc-acc").textContent = (acc * 100).toFixed(1) + "%";
+        document.getElementById("mc-prec").textContent = (prec * 100).toFixed(1) + "%";
+        document.getElementById("mc-rec").textContent = (rec * 100).toFixed(1) + "%";
+        document.getElementById("mc-f1").textContent = f1.toFixed(2);
+        document.getElementById("mc-cost").textContent = cost.toLocaleString("es-ES") + " €";
+      }
+
+      [vpIn, fpIn, vnIn].forEach(el => el.addEventListener("input", render));
+      render();
+    })();
+  </script>
+</body>
+</html>

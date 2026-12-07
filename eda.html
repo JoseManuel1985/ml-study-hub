@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cómo hacer un EDA en condiciones — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-secondary">Fase 3 y 4 del Flujo</span>
+          <span class="badge badge-success">Guía Práctica Completa</span>
+        </div>
+        <h1>Cómo hacer un EDA en condiciones</h1>
+        <p class="lead">
+          El <strong>Análisis Exploratorio de Datos (EDA)</strong> no consiste en sacar gráficos bonitos sin sentido: su objetivo es <strong>entender los datos, detectar trampas y traducir cada hallazgo en una decisión de preprocesamiento</strong> antes de entrenar ningún modelo.
+        </p>
+      </div>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">⚠️ Regla de oro del EDA</div>
+        En un proyecto real, <strong>aparta el conjunto de <code>test</code> antes de hacer el EDA en profundidad</strong>. Así tus decisiones (qué variables transformar o qué outliers acotar) no estarán sesgadas por los datos del examen final.
+      </div>
+
+      <h2>📋 Checklist de los 6 Pasos de un EDA Profesional</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">1️⃣ Radiografía inicial</div>
+          <p class="card-desc">¿Cuántas filas y columnas hay? ¿Qué significa cada columna? ¿Qué tipo de dato tiene cada una?</p>
+          <p style="font-size:0.85rem; margin-top:0.5rem;"><code>df.shape</code>, <code>df.head()</code>, <code>df.info()</code>, <code>df.describe(include="all")</code></p>
+        </div>
+        <div class="card">
+          <div class="card-title">2️⃣ Calidad de datos</div>
+          <p class="card-desc">Detectar valores nulos, filas duplicadas exactas, columnas constantes e inconsistencias ("Madrid" vs "madrid ").</p>
+          <p style="font-size:0.85rem; margin-top:0.5rem;"><code>df.isnull().sum()</code>, <code>df.duplicated().sum()</code>, <code>df.nunique()</code></p>
+        </div>
+        <div class="card">
+          <div class="card-title">3️⃣ Análisis Univariante</div>
+          <p class="card-desc">Estudiar cada variable por separado: ¿es simétrica o muy sesgada? ¿Hay outliers (regla IQR)? ¿Están balanceadas las clases del target?</p>
+          <p style="font-size:0.85rem; margin-top:0.5rem;">Histograma, Boxplot, Gráfico de barras (<code>countplot</code>)</p>
+        </div>
+        <div class="card">
+          <div class="card-title">4️⃣ Análisis Bivariante</div>
+          <p class="card-desc">Ver la relación entre cada <em>feature</em> y el <em>target</em>: ¿las horas de estudio separan a los aprobados de los suspensos? ¿Hay solapamiento?</p>
+          <p style="font-size:0.85rem; margin-top:0.5rem;">Scatter plot, Boxplot por clase, <code>pd.crosstab</code></p>
+        </div>
+        <div class="card">
+          <div class="card-title">5️⃣ Análisis Multivariante</div>
+          <p class="card-desc">Ver relaciones entre varias variables a la vez: detectar <strong>multicolinealidad</strong> (dos columnas que dicen lo mismo, ej. consumo ciudad y combinado).</p>
+          <p style="font-size:0.85rem; margin-top:0.5rem;">Mapa de calor (<code>sns.heatmap(df.corr())</code>), <code>pairplot</code></p>
+        </div>
+        <div class="card">
+          <div class="card-title">6️⃣ Traducir a Decisiones</div>
+          <p class="card-desc">Un EDA sin decisiones está incompleto. Cada hallazgo debe indicar qué harás en Feature Engineering y qué modelos tienen sentido.</p>
+          <p style="font-size:0.85rem; margin-top:0.5rem;">Ej: Sesgo fuerte → <code>np.log1p</code> · Desbalanceo → <code>stratify=y</code></p>
+        </div>
+      </div>
+
+      <h2>🧪 Laboratorio Interactivo de EDA: Diagnóstico y Transformación</h2>
+      <p>Explora tres escenarios reales de los apuntes. Observa el <strong>Histograma</strong>, el <strong>Boxplot (con regla IQR)</strong> y activa transformaciones para ver cómo cambian la asimetría y los outliers:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🔬 Simulador de EDA Univariante y Outliers (Regla IQR)</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="eda-dataset">Elige un caso del temario:</label>
+            <select id="eda-dataset">
+              <option value="salarios">Ingresos de clientes (€) — Muy sesgada + Outliers</option>
+              <option value="horas">Horas de estudio (ML02) — Distribución equilibrada</option>
+              <option value="gasto">Gasto mayorista Fresh (ML05) — Cola larga extrema</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="eda-transform">Aplicar decisión del EDA:</label>
+            <select id="eda-transform">
+              <option value="none">Datos originales (sin transformar)</option>
+              <option value="log">Transformación logarítmica np.log1p(x)</option>
+              <option value="clip">Acotar outliers al límite superior IQR</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="eda-canvas" width="820" height="320"></canvas>
+        </div>
+
+        <div class="metrics-bar" id="eda-stats"></div>
+        <div class="callout callout-tip" id="eda-advice" style="margin-top:1rem; margin-bottom:0;"></div>
+      </div>
+
+      <h2>📐 ¿Cómo se detectan los Outliers con la regla del IQR?</h2>
+      <p>La regla del <strong>Rango Intercuartílico (IQR)</strong> es la más usada porque no se ve afectada por los propios valores extremos:</p>
+      <div class="formula-box">
+        IQR = Q3 − Q1 &nbsp;&nbsp;|&nbsp;&nbsp; Límite inferior = Q1 − 1,5 × IQR &nbsp;&nbsp;|&nbsp;&nbsp; Límite superior = Q3 + 1,5 × IQR
+      </div>
+      <p>Todo valor fuera de esos límites se marca como atípico. <strong>Ojo:</strong> un outlier no siempre se borra. Primero pregúntate: ¿es un error de medición (edad = 250 años → borrar/corregir) o un valor real extremo (cliente VIP que gasta 350.000 € → mantener, usar <code>RobustScaler</code> o aplicar <code>np.log1p</code>)?</p>
+
+      <h2>🔗 Tabla de Decisiones: De Hallazgo en el EDA a Acción</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Qué ves en el EDA</th>
+              <th>Qué significa</th>
+              <th>Qué decisión tomas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Variable numérica con cola larga a la derecha (skew &gt; 1)</td>
+              <td>Pocos valores gigantes distorsionan la media y modelos lineales.</td>
+              <td>Imputar nulos con la <strong>mediana</strong> (no media) y aplicar <code>np.log1p(x)</code> o <code>RobustScaler</code>.</td>
+            </tr>
+            <tr>
+              <td>Dos variables con correlación &gt; 0,90</td>
+              <td><strong>Multicolinealidad</strong>: aportan la misma información.</td>
+              <td>Eliminar una, usar <strong>Ridge/Elastic Net</strong>, o reducir con <strong>PCA</strong>.</td>
+            </tr>
+            <tr>
+              <td>Target con 98 % clase A y 2 % clase B</td>
+              <td><strong>Clases desbalanceadas</strong>. Accuracy es engañosa.</td>
+              <td>Usar <code>stratify=y</code>, <code>StratifiedKFold</code>, <code>class_weight="balanced"</code> y medir <strong>F1 / PR-AUC</strong>.</td>
+            </tr>
+            <tr>
+              <td>Columna con &gt; 50 % de valores nulos</td>
+              <td>Casi vacía, imputarla inventaría demasiados datos.</td>
+              <td>Eliminar la columna (salvo que la ausencia en sí sea informativa).</td>
+            </tr>
+            <tr>
+              <td>Solapamiento entre clases en el boxplot bivariante</td>
+              <td>Con esa variable sola ningún modelo acertará el 100 %.</td>
+              <td>Si un árbol saca 100 % en train, está memorizando (overfitting). Buscar más features.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>💻 Plantilla Python Lista para Copiar</h2>
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · Script completo de EDA inicial</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("datos.csv")
+
+# 1. Radiografía y calidad
+print("Dimensiones:", df.shape)
+print(df.info())
+print("\nNulos por columna:\n", df.isnull().sum())
+print("Duplicados exactos:", df.duplicated().sum())
+
+# 2. Estadísticas descriptivas
+display(df.describe().T)
+
+# 3. Balance de la variable objetivo (si es clasificación)
+print("\nBalance del target:\n", df["target"].value_counts(normalize=True))
+
+# 4. Detección de outliers por IQR en una columna numérica
+col = "ingresos"
+Q1, Q3 = df[col].quantile([0.25, 0.75])
+IQR = Q3 - Q1
+lim_inf, lim_sup = Q1 - 1.5 * IQR, Q3 + 1.5 * IQR
+outliers = df[(df[col] < lim_inf) | (df[col] > lim_sup)]
+print(f"Outliers en {col}: {len(outliers)} ({len(outliers)/len(df):.1%})")
+
+# 5. Mapa de calor de correlaciones (solo numéricas)
+plt.figure(figsize=(8, 6))
+sns.heatmap(df.select_dtypes("number").corr(), annot=True, cmap="coolwarm", fmt=".2f")
+plt.title("Matriz de Correlación")
+plt.show()</code></pre>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="fundamentos.html" class="btn">← Fundamentos y Flujo</a>
+        <a href="regresion-lineal.html" class="btn btn-primary">Siguiente: Regresión Lineal y Polinómica →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const datasets = {
+        salarios: {
+          raw: [18, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 38, 42, 48, 55, 120, 350],
+          unit: "k€",
+          adviceNone: "<strong>Diagnóstico:</strong> Hay una cola larga a la derecha (120k€ y 350k€). La media (~51k€) es mucho mayor que la mediana (~29.5k€). Si usas Regresión Lineal o k-NN sin transformar, estos outliers dominarán el modelo.",
+          adviceLog: "<strong>Tras np.log1p(x):</strong> La distribución se vuelve mucho más compacta y simétrica. Los outliers dejan de distorsionar las distancias.",
+          adviceClip: "<strong>Tras acotar al límite IQR:</strong> Los valores extremos se limitan al bigote superior, manteniendo el orden sin perder las filas."
+        },
+        horas: {
+          raw: [0.5, 1.0, 1.2, 1.5, 1.8, 2.0, 2.2, 2.5, 2.7, 2.8, 3.0, 3.1, 3.3, 3.5, 3.8, 4.0, 4.2, 4.5, 5.0, 5.5],
+          unit: "h",
+          adviceNone: "<strong>Diagnóstico:</strong> Distribución bastante simétrica y sin outliers. La media (2.83 h) y la mediana (2.90 h) casi coinciden. Ideal para imputar nulos con la media y usar StandardScaler.",
+          adviceLog: "<strong>Tras np.log1p(x):</strong> Como no tenía sesgo fuerte, el logaritmo apenas es necesario aquí.",
+          adviceClip: "<strong>Tras acotar al límite IQR:</strong> No había outliers fuera de los bigotes, así que los datos no cambian."
+        },
+        gasto: {
+          raw: [300, 800, 1200, 1500, 2100, 2800, 3400, 4200, 5100, 6300, 7800, 9500, 12000, 15000, 18500, 24000, 35000, 52000, 85000, 112000],
+          unit: "€",
+          adviceNone: "<strong>Diagnóstico (Caso Wholesale ML05):</strong> Asimetría extrema. Si aplicas K-Means directamente, los 3 clientes más grandes crearán un cluster propio y aplastarán al resto.",
+          adviceLog: "<strong>Tras np.log1p(x):</strong> ¡Mucho mejor! El logaritmo convierte diferencias multiplicativas (10x) en diferencias lineales suaves antes de escalar.",
+          adviceClip: "<strong>Tras acotar al límite IQR:</strong> Se recortan los clientes gigantes, aunque se pierde información de cuánto gastan los VIP."
+        }
+      };
+
+      const dsSel = document.getElementById("eda-dataset");
+      const trSel = document.getElementById("eda-transform");
+      const canvas = document.getElementById("eda-canvas");
+      const ctx = canvas.getContext("2d");
+      const statsEl = document.getElementById("eda-stats");
+      const adviceEl = document.getElementById("eda-advice");
+
+      function quantile(sorted, q) {
+        const pos = (sorted.length - 1) * q;
+        const base = Math.floor(pos);
+        const rest = pos - base;
+        return sorted[base + 1] !== undefined
+          ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
+          : sorted[base];
+      }
+
+      function render() {
+        const ds = datasets[dsSel.value];
+        const tr = trSel.value;
+        let vals = [...ds.raw].sort((a, b) => a - b);
+
+        if (tr === "log") {
+          vals = vals.map(v => Math.log1p(v));
+          adviceEl.innerHTML = ds.adviceLog;
+        } else if (tr === "clip") {
+          const q1 = quantile(vals, 0.25);
+          const q3 = quantile(vals, 0.75);
+          const up = q3 + 1.5 * (q3 - q1);
+          vals = vals.map(v => Math.min(v, up));
+          adviceEl.innerHTML = ds.adviceClip;
+        } else {
+          adviceEl.innerHTML = ds.adviceNone;
+        }
+
+        const n = vals.length;
+        const mean = vals.reduce((a, b) => a + b, 0) / n;
+        const q1 = quantile(vals, 0.25);
+        const med = quantile(vals, 0.5);
+        const q3 = quantile(vals, 0.75);
+        const iqr = q3 - q1;
+        const lowFence = Math.max(vals[0], q1 - 1.5 * iqr);
+        const highFence = q3 + 1.5 * iqr;
+        const outliers = vals.filter(v => v < q1 - 1.5 * iqr || v > highFence);
+
+        statsEl.innerHTML = `
+          <div class="metric-box"><div class="metric-label">Media</div><div class="metric-val">${mean.toFixed(1)}</div></div>
+          <div class="metric-box"><div class="metric-label">Mediana (Q2)</div><div class="metric-val">${med.toFixed(1)}</div></div>
+          <div class="metric-box"><div class="metric-label">IQR (Q3−Q1)</div><div class="metric-val">${iqr.toFixed(1)}</div></div>
+          <div class="metric-box"><div class="metric-label">Outliers IQR</div><div class="metric-val" style="color:${outliers.length ? 'var(--danger)' : 'var(--success)'}">${outliers.length}</div></div>
+        `;
+
+        // Draw Histogram (top) + Boxplot (bottom)
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        const padL = 50, padR = 30, plotW = W - padL - padR;
+        const minV = vals[0];
+        const maxV = Math.max(...vals) || 1;
+        const span = maxV - minV || 1;
+
+        function mapX(v) {
+          return padL + ((v - minV) / span) * plotW;
+        }
+
+        // Histogram bins
+        const bins = 8;
+        const counts = new Array(bins).fill(0);
+        vals.forEach(v => {
+          let idx = Math.floor(((v - minV) / span) * bins);
+          if (idx >= bins) idx = bins - 1;
+          counts[idx]++;
+        });
+        const maxC = Math.max(...counts) || 1;
+        const histTop = 25, histH = 165;
+        const barW = plotW / bins;
+
+        counts.forEach((c, i) => {
+          const bh = (c / maxC) * histH;
+          const x = padL + i * barW;
+          const y = histTop + histH - bh;
+          ctx.fillStyle = "rgba(79, 70, 229, 0.78)";
+          ctx.fillRect(x + 2, y, barW - 4, bh);
+          ctx.strokeStyle = "#4338ca";
+          ctx.strokeRect(x + 2, y, barW - 4, bh);
+        });
+
+        // Labels
+        ctx.fillStyle = "#64748b";
+        ctx.font = "12px sans-serif";
+        ctx.fillText("Histograma de frecuencias", padL, 16);
+        ctx.fillText("Boxplot (Mediana, Q1, Q3 y Outliers IQR)", padL, 218);
+
+        // Boxplot
+        const boxY = 255, boxH = 34;
+        const xQ1 = mapX(q1), xMed = mapX(med), xQ3 = mapX(q3);
+        const xLow = mapX(Math.max(minV, q1 - 1.5 * iqr));
+        const xHigh = mapX(Math.min(maxV, highFence));
+
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(xLow, boxY); ctx.lineTo(xQ1, boxY);
+        ctx.moveTo(xQ3, boxY); ctx.lineTo(xHigh, boxY);
+        ctx.moveTo(xLow, boxY - 10); ctx.lineTo(xLow, boxY + 10);
+        ctx.moveTo(xHigh, boxY - 10); ctx.lineTo(xHigh, boxY + 10);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(14, 165, 233, 0.35)";
+        ctx.fillRect(xQ1, boxY - boxH / 2, Math.max(2, xQ3 - xQ1), boxH);
+        ctx.strokeStyle = "#0284c7";
+        ctx.strokeRect(xQ1, boxY - boxH / 2, Math.max(2, xQ3 - xQ1), boxH);
+
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(xMed, boxY - boxH / 2);
+        ctx.lineTo(xMed, boxY + boxH / 2);
+        ctx.stroke();
+
+        // Outlier dots
+        outliers.forEach(o => {
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(mapX(o), boxY, 5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Axis ticks
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px monospace";
+        ctx.fillText(minV.toFixed(1), padL, 305);
+        ctx.fillText(maxV.toFixed(1), W - padR - 35, 305);
+      }
+
+      dsSel.addEventListener("change", render);
+      trSel.addEventListener("change", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

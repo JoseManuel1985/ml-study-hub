@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Árboles, Random Forest y Boosting (ML04) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML04 · Clasificación</span>
+          <span class="badge badge-success">Modelos Basados en Árboles</span>
+        </div>
+        <h1>Árboles de Decisión, Random Forest y Boosting</h1>
+        <p class="lead">
+          Cómo funcionan los algoritmos estrella para datos tabulares: desde un árbol de reglas Sí/No fácil de leer, hasta comités de cientos de árboles (<strong>Ensembles</strong>).
+        </p>
+      </div>
+
+      <h2>1. Árbol de Decisión (<code>DecisionTreeClassifier</code>)</h2>
+      <p>
+        Un árbol hace preguntas encadenadas sobre las variables (ej. <em>¿horas &gt; 2.5?</em>) para dividir los datos en grupos cada vez más puros. Mide la pureza con el <strong>Índice Gini</strong> (<code>0</code> = nodo puro, <code>0.5</code> = máxima mezcla 50/50) o la <strong>Entropía</strong>.
+      </p>
+      <ul>
+        <li><strong>Ventajas:</strong> <strong>No requiere escalado</strong>, es "caja blanca" (puedes imprimir sus reglas con <code>export_text</code> o <code>plot_tree</code>).</li>
+        <li><strong>Peligro:</strong> Si no limitas su profundidad (<code>max_depth=None</code>), crea una hoja para cada alumno y <strong>memoriza el 100% del train (Overfitting)</strong>.</li>
+        <li><strong>Hiperparámetros clave:</strong> <code>max_depth</code> (profundidad máxima), <code>min_samples_leaf</code> (mínimo de datos por hoja), <code>criterion</code> (<code>"gini"</code> o <code>"entropy"</code>).</li>
+      </ul>
+
+      <h2>2. Ensembles: Bagging (Random Forest) vs Boosting</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🌲 Random Forest (Bagging)</div>
+          <p class="card-desc">Entrena <strong>muchos árboles en paralelo</strong>, cada uno con una muestra aleatoria de filas (<em>bootstrap</em>) y un subconjunto aleatorio de columnas (<code>max_features="sqrt"</code>). Al predecir, <strong>todos votan</strong>. Reduce drásticamente el overfitting del árbol suelto.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">⚡ Gradient Boosting / XGBoost</div>
+          <p class="card-desc">Entrena árboles <strong>en secuencia</strong>: cada árbol nuevo intenta corregir los errores (residuos) que cometieron los anteriores. Suele lograr la máxima precisión en datos tabulares, pero requiere ajustar <code>learning_rate</code> y <code>n_estimators</code>.</p>
+        </div>
+      </div>
+
+      <div class="callout callout-tip">
+        <div class="callout-title">💡 Ampliación práctica: HistGradientBoosting, XGBoost y LightGBM</div>
+        En <code>scikit-learn</code> tienes <code>HistGradientBoostingClassifier</code> (rápido, inspirado en LightGBM, soporta nulos y categóricas nativamente y tiene parada temprana <code>early_stopping=True</code>). Fuera de sklearn, <strong>XGBoost</strong>, <strong>LightGBM</strong> y <strong>CatBoost</strong> usan exactamente la misma lógica de Boosting y dominan las competiciones de datos tabulares.
+      </div>
+
+      <h2>🧪 Laboratorio Interactivo: Profundidad del Árbol y Gini</h2>
+      <p>Explora cómo un Árbol de Decisión divide el espacio con cortes rectos (escalones) y cómo cambia su precisión en Train vs Validación al subir <code>max_depth</code>:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🌳 Simulador de Árbol de Decisión (max_depth)</div>
+          <span class="badge" id="tree-diag">Equilibrado</span>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="tree-depth">Profundidad máxima (max_depth): <span id="tree-depth-val">2</span></label>
+            <input type="range" id="tree-depth" min="1" max="6" value="2">
+          </div>
+          <div class="control-group">
+            <label for="tree-mode">Modelo:</label>
+            <select id="tree-mode">
+              <option value="tree">1 Árbol de Decisión</option>
+              <option value="rf">Random Forest (promedio de árboles)</option>
+            </select>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="tree-canvas" width="600" height="300"></canvas>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-box"><div class="metric-label">F1 Train</div><div class="metric-val" id="tree-f1-tr">0.85</div></div>
+          <div class="metric-box"><div class="metric-label">F1 Validación</div><div class="metric-val" id="tree-f1-val">0.82</div></div>
+        </div>
+      </div>
+
+      <h2>3. ColumnTransformer + Pipeline (El patrón profesional de ML04)</h2>
+      <p>Cuando tienes columnas numéricas y categóricas mezcladas, usa <code>ColumnTransformer</code> dentro del <code>Pipeline</code> para que los árboles o cualquier modelo reciban todo limpio sin Data Leakage:</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span>Python · ColumnTransformer + RandomForest + GridSearchCV</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code class="language-python">from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import GridSearchCV
+
+preprocesamiento = ColumnTransformer([
+    ("num", SimpleImputer(strategy="median"), ["edad", "ingresos"]),
+    ("cat", Pipeline([
+        ("imp", SimpleImputer(strategy="most_frequent")),
+        ("ohe", OneHotEncoder(handle_unknown="ignore"))
+    ]), ["ciudad", "plan"])
+])
+
+pipe = Pipeline([
+    ("prep", preprocesamiento),
+    ("clf", RandomForestClassifier(random_state=42, n_jobs=-1))
+])
+
+params = {"clf__max_depth": [4, 8, None], "clf__n_estimators": [100, 200]}
+grid = GridSearchCV(pipe, params, cv=5, scoring="f1_macro")
+grid.fit(X_train, y_train)</code></pre>
+      </div>
+
+      <div class="callout callout-info">
+        <div class="callout-title">📊 Ejemplo Sencillo: Cómo se ve un Árbol (<code>export_text</code>) y sus métricas</div>
+        Así se ve por dentro un Árbol de profundidad 2 en <code>Breast Cancer</code> (92% de acierto en test):
+        <pre style="background:var(--bg-code); color:#e2e8f0; padding:0.65rem; border-radius:6px; margin:0.45rem 0; font-size:0.8rem;">|--- worst perimeter <= 105.95
+|   |--- worst concave points <= 0.14  → class: Benigno (0)
+|   |--- worst concave points >  0.14  → class: Maligno (1)
+|--- worst perimeter >  105.95         → class: Maligno (1)</pre>
+        <strong>Comparativa en <code>Obesity</code> (multiclase):</strong> Árbol sin límite: <code>F1 Train = 1,00 | F1 Val = 0,74</code> (Overfitting) → <strong>Random Forest</strong>: sube a <code>F1 Test = 0,84</code>.
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="clasificacion-lineal-knn-nb.html" class="btn">← Logística, k-NN y Naive Bayes</a>
+        <a href="clasificacion-svm-metricas.html" class="btn btn-primary">Siguiente: SVM y Métricas de Clasificación →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const dIn = document.getElementById("tree-depth");
+      const dVal = document.getElementById("tree-depth-val");
+      const mSel = document.getElementById("tree-mode");
+      const canvas = document.getElementById("tree-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const trainF1 = { tree: [0.74, 0.85, 0.91, 0.96, 0.99, 1.00], rf: [0.76, 0.86, 0.90, 0.93, 0.95, 0.97] };
+      const valF1   = { tree: [0.72, 0.83, 0.84, 0.79, 0.75, 0.72], rf: [0.74, 0.84, 0.87, 0.88, 0.88, 0.87] };
+
+      function render() {
+        const d = parseInt(dIn.value, 10);
+        const mode = mSel.value;
+        dVal.textContent = d;
+
+        const tr = trainF1[mode][d - 1];
+        const vl = valF1[mode][d - 1];
+        document.getElementById("tree-f1-tr").textContent = tr.toFixed(2);
+        document.getElementById("tree-f1-val").textContent = vl.toFixed(2);
+
+        const diag = document.getElementById("tree-diag");
+        if (d === 1) { diag.className = "badge badge-warning"; diag.textContent = "Underfitting (muy simple)"; }
+        else if (mode === "tree" && d >= 4) { diag.className = "badge badge-danger"; diag.textContent = "Overfitting (memoriza ruido)"; }
+        else { diag.className = "badge badge-success"; diag.textContent = "Buen ajuste"; }
+
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        // Draw axis-aligned splits
+        const regions = Math.pow(2, Math.min(d, 4));
+        for (let i = 0; i < regions; i++) {
+          const x = (i / regions) * W;
+          const w = W / regions;
+          ctx.fillStyle = (i % 2 === 0) ? "rgba(16, 185, 129, 0.16)" : "rgba(79, 70, 229, 0.16)";
+          ctx.fillRect(x, 0, w, H);
+          if (i > 0) {
+            ctx.strokeStyle = mode === "tree" ? "#475569" : "rgba(71, 85, 105, 0.35)";
+            ctx.lineWidth = mode === "tree" ? 2 : 1;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+          }
+        }
+        if (d >= 2) {
+          ctx.strokeStyle = mode === "tree" ? "#475569" : "rgba(71, 85, 105, 0.35)";
+          ctx.beginPath(); ctx.moveTo(0, H * 0.5); ctx.lineTo(W, H * 0.5); ctx.stroke();
+        }
+        if (d >= 4 && mode === "tree") {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.25)";
+          ctx.fillRect(W * 0.62, H * 0.55, 45, 40);
+          ctx.strokeStyle = "#ef4444";
+          ctx.strokeRect(W * 0.62, H * 0.55, 45, 40);
+        }
+
+        // Sample points
+        const pts = [
+          [0.12, 0.3, 0], [0.22, 0.7, 0], [0.35, 0.25, 0], [0.45, 0.6, 0],
+          [0.65, 0.62, 0], // outlier inside class 1
+          [0.58, 0.25, 1], [0.72, 0.4, 1], [0.85, 0.75, 1], [0.90, 0.3, 1], [0.78, 0.8, 1]
+        ];
+        pts.forEach(([px, py, c]) => {
+          ctx.fillStyle = c === 0 ? "#10b981" : "#4f46e5";
+          ctx.beginPath();
+          ctx.arc(px * W, py * H, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      dIn.addEventListener("input", render);
+      mSel.addEventListener("change", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

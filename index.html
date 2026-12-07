@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ML & IA Study Hub — Curso de Especialización</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">Especialización IA y Big Data</span>
+          <span class="badge badge-secondary">UD4 · Machine Learning</span>
+          <span class="badge badge-purple">Interactivo y Didáctico</span>
+        </div>
+        <h1>Bienvenido a tu Hub de Estudio de Machine Learning</h1>
+        <p class="lead">
+          Todo el temario del curso (ML01 a ML07), explicado de forma visual, práctica e interactiva, con simuladores en vivo, código en <code>scikit-learn</code>, guía completa de EDA y un caso real paso a paso.
+        </p>
+      </div>
+
+      <div class="callout callout-key">
+        <div class="callout-title">💡 ¿Cómo usar esta web para estudiar?</div>
+        Cada tema tiene su propia página en el menú lateral. Puedes marcar cada apartado como <strong>Estudiado</strong> arriba a la derecha para llevar tu progreso. No te limites a leer: <strong>mueve los deslizadores</strong> de los laboratorios interactivos para ver cómo cambian los modelos en tiempo real.
+      </div>
+
+      <h2>🗺️ Mapa del Curso: ¿Qué vamos a estudiar?</h2>
+      <div class="grid-3">
+        <a href="fundamentos.html" class="card card-link">
+          <div class="card-title">🧭 1. Fundamentos y Flujo (ML01-02)</div>
+          <p class="card-desc">IA vs ML vs DL, Algoritmo vs Modelo, las 12 fases de un proyecto, scikit-learn y cómo evitar el temido <em>Data Leakage</em>.</p>
+        </a>
+        <a href="eda.html" class="card card-link">
+          <div class="card-title">🔍 2. Cómo hacer un EDA</div>
+          <p class="card-desc">Guía paso a paso para explorar datos: nulos, duplicados, outliers (IQR), asimetría, correlaciones y laboratorio interactivo.</p>
+        </a>
+        <a href="regresion-lineal.html" class="card card-link">
+          <div class="card-title">📈 3. Regresión Lineal y Polinómica</div>
+          <p class="card-desc">Predecir números continuos. Simulador de recta, curvas polinómicas, residuos y diagnóstico de Underfitting/Overfitting.</p>
+        </a>
+        <a href="regresion-regularizada.html" class="card card-link">
+          <div class="card-title">⚖️ 4. Ridge, Lasso, Elastic Net</div>
+          <p class="card-desc">Regularización L1 y L2 para frenar el overfitting y seleccionar variables, más todas las métricas (MAE, RMSE, R²).</p>
+        </a>
+        <a href="clasificacion-lineal-knn-nb.html" class="card card-link">
+          <div class="card-title">🎯 5. Logística, k-NN y Naive Bayes</div>
+          <p class="card-desc">Clasificación básica: función sigmoide, vecinos cercanos (k-NN) y probabilidades con el teorema de Bayes.</p>
+        </a>
+        <a href="clasificacion-arboles-ensemble.html" class="card card-link">
+          <div class="card-title">🌳 6. Árboles, Random Forest y Boosting</div>
+          <p class="card-desc">Reglas sí/no con Gini/Entropía, ensembles por Bagging (Random Forest) y Boosting (Gradient Boosting / XGBoost).</p>
+        </a>
+        <a href="clasificacion-svm-metricas.html" class="card card-link">
+          <div class="card-title">🛡️ 7. SVM y Métricas de Clasificación</div>
+          <p class="card-desc">Máquinas de Vectores Soporte, Kernel Trick, Matriz de Confusión, Precision, Recall, F1, ROC-AUC y ajuste de umbral.</p>
+        </a>
+        <a href="clustering.html" class="card card-link">
+          <div class="card-title">🫧 8. Clustering (No Supervisado)</div>
+          <p class="card-desc">Agrupar sin etiquetas: K-Means, Clustering Jerárquico (dendrogramas) y DBSCAN. Simulador 2D interactivo.</p>
+        </a>
+        <a href="dimensionalidad-anomalias.html" class="card card-link">
+          <div class="card-title">📉 9. PCA, t-SNE y Anomalías</div>
+          <p class="card-desc">Reducir columnas con PCA y visualizar con t-SNE/UMAP. Detectar fraudes y fallos con Isolation Forest y LOF.</p>
+        </a>
+        <a href="despliegue.html" class="card card-link">
+          <div class="card-title">🚀 10. Despliegue (ML07)</div>
+          <p class="card-desc">Llevar el modelo al mundo real: serialización con joblib, apps en Streamlit, APIs con FastAPI + Pydantic y Docker.</p>
+        </a>
+        <a href="caso-real.html" class="card card-link">
+          <div class="card-title">🏆 11. Caso Real Completo</div>
+          <p class="card-desc">Proyecto end-to-end real recorriendo las 12 fases: desde el problema de negocio y EDA hasta la API en producción.</p>
+        </a>
+        <a href="deep-learning.html" class="card card-link">
+          <div class="card-title">🧠 12. Puente a Deep Learning</div>
+          <p class="card-desc">Preparación para el siguiente módulo: Perceptrón, Redes Neuronales, Activaciones, CNNs, RNNs y Transformers.</p>
+        </a>
+        <a href="metricas-regresion.html" class="card card-link">
+          <div class="card-title">📏 Lab: Métricas de Regresión</div>
+          <p class="card-desc">Ejemplo paso a paso con 5 coches y simulador de outliers para entender MAE, MSE, RMSE, R² y R² ajustado.</p>
+        </a>
+        <a href="metricas-clasificacion.html" class="card card-link">
+          <div class="card-title">📊 Lab: Métricas de Clasificación</div>
+          <p class="card-desc">Caso real de fraude bancario (10.000 ops) con calculadora de Matriz de Confusión, Precision, Recall, F1 y Coste.</p>
+        </a>
+        <a href="metricas-no-supervisado.html" class="card card-link">
+          <div class="card-title">📐 Lab: Métricas No Supervisado</div>
+          <p class="card-desc">Cálculo manual de Silhouette, explorador de Codo + Davies-Bouldin, Criterio de Kaiser en PCA y PR-AUC en anomalías.</p>
+        </a>
+      </div>
+
+      <h2>🧩 Selector Interactivo: ¿Qué tipo de problema de ML es?</h2>
+      <p>Una de las primeras habilidades que debes dominar (Sesión ML01) es saber identificar qué familia de Machine Learning usar según tus datos y tu objetivo. Haz clic en las opciones para comprobarlo:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🧪 Asistente de Decisión de ML</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="dec-label">¿Tienes columna objetivo (etiqueta) en tus datos?</label>
+            <select id="dec-label">
+              <option value="yes">Sí, tengo datos etiquetados (con respuesta conocida)</option>
+              <option value="no">No, solo tengo características (sin respuesta)</option>
+              <option value="agent">No hay tabla fija: un agente actúa y recibe premios/castigos</option>
+            </select>
+          </div>
+          <div class="control-group" id="dec-sub-group">
+            <label for="dec-sub">¿Qué quieres predecir o descubrir?</label>
+            <select id="dec-sub"></select>
+          </div>
+        </div>
+        <div class="callout callout-info" id="dec-result" style="margin-bottom:0;"></div>
+      </div>
+
+      <h2>📝 Mini-Test de Calentamiento (ML01)</h2>
+      <div class="quiz-box">
+        <p><strong>Pregunta 1:</strong> Una inmobiliaria quiere predecir el <em>precio en euros</em> de una vivienda según su superficie, barrio y número de habitaciones. ¿Qué tipo de problema es?</p>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="checkQuiz(this, true, 'El precio es un número continuo (tiene sentido calcular la media entre 200.000 € y 300.000 €). Por tanto es aprendizaje supervisado de regresión.')">Aprendizaje supervisado → Regresión</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, false, 'La clasificación predice categorías discretas (ej. caro/barato), no un precio exacto en euros.')">Aprendizaje supervisado → Clasificación</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, false, 'Tenemos la etiqueta «precio» en los datos históricos, así que sí es supervisado.')">Aprendizaje no supervisado → Clustering</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-box">
+        <p><strong>Pregunta 2:</strong> Si codificamos la categoría de una mascota como <code>1 = Gato</code> y <code>2 = Perro</code> en la columna objetivo, ¿pasa a ser un problema de regresión?</p>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="checkQuiz(this, false, '¡Cuidado! Que una categoría se escriba con números no la convierte en numérica. La media 1,5 no significa nada.')">Sí, porque ahora la salida es un número</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, true, 'Exacto (truco de ML01): la media entre 1 (gato) y 2 (perro) sería 1,5, que no existe. Sigue siendo clasificación.')">No, sigue siendo Clasificación</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="page-footer-nav">
+        <span></span>
+        <a href="fundamentos.html" class="btn btn-primary">Siguiente: Fundamentos y Flujo (ML01-02) →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const labelSel = document.getElementById("dec-label");
+      const subSel = document.getElementById("dec-sub");
+      const subGroup = document.getElementById("dec-sub-group");
+      const resBox = document.getElementById("dec-result");
+
+      const optionsMap = {
+        yes: [
+          { val: "num", text: "Un número continuo (ej. precio, temperatura, ventas)" },
+          { val: "cat2", text: "Una categoría entre 2 opciones (ej. spam/no spam, fraude/legítimo)" },
+          { val: "catn", text: "Una categoría entre 3 o más opciones (ej. especie de flor, nivel de obesidad)" }
+        ],
+        no: [
+          { val: "cluster", text: "Agrupar filas parecidas (ej. segmentar clientes por comportamiento)" },
+          { val: "dim", text: "Resumir muchas columnas en pocas sin perder información" },
+          { val: "anom", text: "Detectar casos raros o fallos que se salen de lo normal" }
+        ],
+        agent: [
+          { val: "rl", text: "Aprender por prueba y error maximizando una recompensa a largo plazo" }
+        ]
+      };
+
+      const answers = {
+        num: {
+          title: "📈 Aprendizaje Supervisado → Regresión",
+          desc: "Modelos recomendados: <strong>Regresión Lineal, Polinómica, Ridge, Lasso, Elastic Net</strong>, o versiones de regresión de Árboles y Random Forest. Métricas: RMSE, MAE y R².",
+          link: "regresion-lineal.html"
+        },
+        cat2: {
+          title: "🎯 Aprendizaje Supervisado → Clasificación Binaria",
+          desc: "Modelos recomendados: <strong>Regresión Logística, k-NN, Naive Bayes, Árbol de Decisión, Random Forest, SVM, Gradient Boosting</strong>. Métricas: Matriz de confusión, Precision, Recall, F1 y ROC-AUC.",
+          link: "clasificacion-lineal-knn-nb.html"
+        },
+        catn: {
+          title: "🎯 Aprendizaje Supervisado → Clasificación Multiclase",
+          desc: "Modelos recomendados: <strong>Random Forest, Gradient Boosting, SVM (rbf), Regresión Logística multiclase, k-NN</strong>. Métricas: F1 macro / weighted y matriz de confusión N×N.",
+          link: "clasificacion-arboles-ensemble.html"
+        },
+        cluster: {
+          title: "🫧 Aprendizaje No Supervisado → Clustering (Agrupamiento)",
+          desc: "Modelos recomendados: <strong>K-Means, Clustering Jerárquico, DBSCAN</strong>. Métricas: Método del codo (inercia), Silhouette Score y Davies-Bouldin.",
+          link: "clustering.html"
+        },
+        dim: {
+          title: "📉 Aprendizaje No Supervisado → Reducción de Dimensionalidad",
+          desc: "Técnicas recomendadas: <strong>PCA</strong> (para preprocesamiento y eliminar redundancia) o <strong>t-SNE / UMAP</strong> (para visualizar en 2D/3D). Métrica: Varianza explicada acumulada.",
+          link: "dimensionalidad-anomalias.html"
+        },
+        anom: {
+          title: "🚨 Aprendizaje No Supervisado → Detección de Anomalías",
+          desc: "Algoritmos recomendados: <strong>Isolation Forest, DBSCAN, Local Outlier Factor (LOF), One-Class SVM</strong>. Métricas: Average Precision, Precision@k.",
+          link: "dimensionalidad-anomalias.html"
+        },
+        rl: {
+          title: "🎮 Aprendizaje por Refuerzo (Reinforcement Learning)",
+          desc: "Un agente interactúa con un entorno y aprende mediante recompensas (+100 tesoro) y castigos (−50 dragón). Se usa en robótica, videojuegos (Ajédrez, Go) y conducción autónoma."
+        }
+      };
+
+      function updateSub() {
+        const mode = labelSel.value;
+        subSel.innerHTML = "";
+        optionsMap[mode].forEach(o => {
+          const opt = document.createElement("option");
+          opt.value = o.val;
+          opt.textContent = o.text;
+          subSel.appendChild(opt);
+        });
+        subGroup.style.display = mode === "agent" ? "none" : "flex";
+        updateResult();
+      }
+
+      function updateResult() {
+        const info = answers[subSel.value];
+        resBox.innerHTML = `
+          <div class="callout-title">${info.title}</div>
+          <p style="margin:0.25rem 0 0.6rem;">${info.desc}</p>
+          ${info.link ? `<a href="${info.link}" class="btn btn-sm btn-primary">Ir al tema →</a>` : ""}
+        `;
+      }
+
+      labelSel.addEventListener("change", updateSub);
+      subSel.addEventListener("change", updateResult);
+      updateSub();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Puente a Deep Learning — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-purple">Próximo Módulo</span>
+          <span class="badge badge-primary">Deep Learning</span>
+        </div>
+        <h1>Puente al Deep Learning</h1>
+        <p class="lead">
+          Ya dominas el Machine Learning clásico con <code>scikit-learn</code>. Aquí tienes el mapa conceptual y un simulador de neurona artificial para dar el salto a las <strong>Redes Neuronales Profundas</strong> (PyTorch / TensorFlow).
+        </p>
+      </div>
+
+      <h2>1. ¿Cuándo usar ML Clásico vs Deep Learning?</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📊 ML Clásico (Random Forest, XGBoost)</div>
+          <p class="card-desc">Imbatible en <strong>datos tabulares</strong> (tablas SQL, CSV), datasets pequeños/medianos, menor coste de cómputo y mayor facilidad para interpretar.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">🧠 Deep Learning (Redes Neuronales)</div>
+          <p class="card-desc">Imbatible en <strong>datos no estructurados</strong> (imágenes, audio, vídeo, texto). Aprende las características por sí mismo capa a capa, pero exige muchos datos y GPUs.</p>
+        </div>
+      </div>
+
+      <h2>2. La unidad básica: El Perceptrón (Neurona Artificial)</h2>
+      <p>
+        Una neurona funciona casi igual que una Regresión Logística: multiplica cada entrada <code>xᵢ</code> por un peso <code>wᵢ</code>, suma un sesgo <code>b</code> (<em>bias</em>) y pasa el resultado por una <strong>función de activación</strong> no lineal (como <strong>ReLU</strong> o <strong>Sigmoide</strong>).
+      </p>
+      <div class="formula-box">
+        z = w₁·x₁ + w₂·x₂ + b &nbsp;&nbsp;→&nbsp;&nbsp; salida = activación(z)
+      </div>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🧠 Simulador de Neurona Artificial (Perceptrón)</div>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="dl-x1">Entrada x₁: <span id="dl-x1-v">1.0</span></label>
+            <input type="range" id="dl-x1" min="-2" max="2" step="0.1" value="1.0">
+          </div>
+          <div class="control-group">
+            <label for="dl-w1">Peso w₁: <span id="dl-w1-v">1.5</span></label>
+            <input type="range" id="dl-w1" min="-3" max="3" step="0.1" value="1.5">
+          </div>
+          <div class="control-group">
+            <label for="dl-b">Sesgo (bias b): <span id="dl-b-v">-0.5</span></label>
+            <input type="range" id="dl-b" min="-3" max="3" step="0.1" value="-0.5">
+          </div>
+          <div class="control-group">
+            <label for="dl-act">Función de activación:</label>
+            <select id="dl-act">
+              <option value="relu">ReLU: max(0, z)</option>
+              <option value="sigmoid">Sigmoide: 1 / (1 + e⁻ᶻ)</option>
+              <option value="tanh">Tanh: (-1 a +1)</option>
+            </select>
+          </div>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-box"><div class="metric-label">Suma ponderada (z)</div><div class="metric-val" id="dl-z">1.00</div></div>
+          <div class="metric-box"><div class="metric-label">Salida Activada</div><div class="metric-val" id="dl-out">1.00</div></div>
+        </div>
+      </div>
+
+      <h2>3. Arquitecturas que estudiarás en Deep Learning</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Arquitectura</th><th>Para qué sirve</th><th>Idea clave</th></tr></thead>
+          <tbody>
+            <tr><td><strong>MLP (Perceptrón Multicapa)</strong></td><td>Datos tabulares y clasificación básica</td><td>Capas densas conectadas todas con todas + <em>Backpropagation</em>.</td></tr>
+            <tr><td><strong>CNN (Redes Convolucionales)</strong></td><td>Imágenes y Visión Artificial</td><td>Filtros que detectan bordes, formas y objetos manteniendo la estructura 2D.</td></tr>
+            <tr><td><strong>RNN / LSTM</strong></td><td>Series temporales y secuencias</td><td>Tienen memoria de pasos anteriores (hoy en gran parte reemplazadas por Transformers).</td></tr>
+            <tr><td><strong>Transformers (LLMs)</strong></td><td>Texto, código y Multimodalidad</td><td>Mecanismo de <em>Atención</em> para relacionar palabras lejanas en paralelo (base de ChatGPT/Gemini).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="caso-real.html" class="btn">← Caso Real Completo</a>
+        <a href="index.html" class="btn btn-primary">🏠 Volver al Inicio</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const x1 = document.getElementById("dl-x1");
+      const w1 = document.getElementById("dl-w1");
+      const b = document.getElementById("dl-b");
+      const act = document.getElementById("dl-act");
+
+      function render() {
+        const xv = parseFloat(x1.value), wv = parseFloat(w1.value), bv = parseFloat(b.value);
+        document.getElementById("dl-x1-v").textContent = xv.toFixed(1);
+        document.getElementById("dl-w1-v").textContent = wv.toFixed(1);
+        document.getElementById("dl-b-v").textContent = bv.toFixed(1);
+
+        const z = xv * wv + bv;
+        let out = z;
+        if (act.value === "relu") out = Math.max(0, z);
+        else if (act.value === "sigmoid") out = 1 / (1 + Math.exp(-z));
+        else out = Math.tanh(z);
+
+        document.getElementById("dl-z").textContent = z.toFixed(2);
+        document.getElementById("dl-out").textContent = out.toFixed(2);
+      }
+
+      [x1, w1, b].forEach(el => el.addEventListener("input", render));
+      act.addEventListener("change", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

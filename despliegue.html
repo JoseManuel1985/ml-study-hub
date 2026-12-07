@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Despliegue de Modelos ML (ML07) — ML Study Hub</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrapper">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="page-header">
+        <div class="badge-row">
+          <span class="badge badge-primary">ML07 · Producción</span>
+          <span class="badge badge-secondary">Streamlit · FastAPI · Docker</span>
+        </div>
+        <h1>Despliegue de Aplicaciones de ML</h1>
+        <p class="lead">
+          Un modelo en un Jupyter Notebook no sirve a nadie. Aquí aprendemos a guardar el <strong>Pipeline completo</strong> con <code>joblib</code> y servirlo mediante una app web (<strong>Streamlit</strong>), una API REST (<strong>FastAPI</strong>) y un contenedor (<strong>Docker</strong>).
+        </p>
+      </div>
+
+      <h2>1. Serialización con <code>joblib</code>: 5 Reglas de Oro</h2>
+      <ol>
+        <li><strong>Guarda el <code>Pipeline</code> completo</strong> (preprocesamiento + modelo), nunca solo el algoritmo.</li>
+        <li>Usa exactamente los <strong>mismos nombres de columnas</strong> (<code>modelo.feature_names_in_</code>).</li>
+        <li>Anota la <strong>ficha del modelo</strong> (rangos min/max, clases y versión de <code>scikit-learn</code>).</li>
+        <li>Fija las versiones en <code>requirements.txt</code> (ej. <code>scikit-learn==1.8.0</code>).</li>
+        <li><strong>Seguridad:</strong> Nunca cargues archivos <code>.pkl</code> o <code>.joblib</code> de desconocidos (pueden ejecutar código).</li>
+      </ol>
+
+      <h2>2. Streamlit vs FastAPI (¿Cuándo usar cada uno?)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🎨 Streamlit (Para personas)</div>
+          <p class="card-desc">Crea una interfaz web interactiva en minutos (puerto <code>8501</code>). <strong>Idea clave:</strong> el script se reejecuta entero cada vez que tocas un widget. Usa <code>@st.cache_resource</code> para cargar el modelo una sola vez.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">⚡ FastAPI (Para programas)</div>
+          <p class="card-desc">Crea una API REST rápida (puerto <code>8000</code>) con validación automática mediante <strong>Pydantic</strong> y documentación Swagger en <code>/docs</code>. El modelo se carga al arrancar usando <code>lifespan</code>.</p>
+        </div>
+      </div>
+
+      <h2>🧪 Laboratorio Interactivo: Simulador de Petición a FastAPI + Pydantic</h2>
+      <p>Prueba a enviar distintos valores al endpoint <code>POST /predict</code> del modelo Iris (ML07). Observa cómo <strong>Pydantic</strong> devuelve <code>200 OK</code> con la predicción o <code>422 Unprocessable Entity</code> si envías un dato absurdo:</p>
+
+      <div class="lab-panel">
+        <div class="lab-header">
+          <div class="lab-title">🔌 Simulador de Endpoint <code>POST /predict</code></div>
+          <span class="badge" id="api-status">Listo</span>
+        </div>
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="api-sl">sepal_length (0 &lt; x ≤ 10):</label>
+            <input type="number" id="api-sl" value="5.1" step="0.1" style="padding:0.4rem; border-radius:6px; border:1px solid var(--border-strong);">
+          </div>
+          <div class="control-group">
+            <label for="api-sw">sepal_width (0 &lt; x ≤ 10):</label>
+            <input type="number" id="api-sw" value="3.5" step="0.1" style="padding:0.4rem; border-radius:6px; border:1px solid var(--border-strong);">
+          </div>
+          <div class="control-group">
+            <label for="api-pl">petal_length (0 &lt; x ≤ 10):</label>
+            <input type="number" id="api-pl" value="1.4" step="0.1" style="padding:0.4rem; border-radius:6px; border:1px solid var(--border-strong);">
+          </div>
+          <div class="control-group">
+            <label for="api-pw">petal_width (0 &lt; x ≤ 10):</label>
+            <input type="number" id="api-pw" value="0.2" step="0.1" style="padding:0.4rem; border-radius:6px; border:1px solid var(--border-strong);">
+          </div>
+        </div>
+        <button class="btn btn-primary" id="api-send">🚀 Enviar petición POST /predict</button>
+        <div class="code-block" style="margin-bottom:0;">
+          <div class="code-header"><span>Respuesta JSON del servidor</span></div>
+          <pre id="api-response" style="color:#86efac;">Pulsa "Enviar petición" para probar (prueba poner -5 o 99 para ver el error 422).</pre>
+        </div>
+      </div>
+
+      <h2>3. Arquitectura Pro y Docker</h2>
+      <p>En producción se desacopla todo: <strong>Streamlit</strong> actúa solo de cliente visual y llama por HTTP a la API <strong>FastAPI</strong>, que vive empaquetada en un contenedor <strong>Docker</strong>:</p>
+      <div class="code-block">
+        <div class="code-header">
+          <span>Dockerfile · Empaquetar la API FastAPI</span>
+          <button class="copy-btn">Copiar</button>
+        </div>
+        <pre><code>FROM python:3.12-slim
+WORKDIR /app
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir -r requirements-api.txt
+COPY main.py modelo_iris.joblib ./
+EXPOSE 8000
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+      </div>
+
+      <div class="callout callout-info">
+        <div class="callout-title">📡 Fase 12: Monitorización tras el despliegue</div>
+        Vigila dos problemas con el paso del tiempo:<br>
+        • <strong>Data Drift:</strong> Cambian los datos de entrada (ej. los clientes ahora son más jóvenes).<br>
+        • <strong>Concept Drift:</strong> Cambia la relación entre entradas y salida (ej. el examen se vuelve más difícil y 3 horas ya no bastan para aprobar).
+      </div>
+
+      <div class="page-footer-nav">
+        <a href="dimensionalidad-anomalias.html" class="btn">← PCA, t-SNE y Anomalías</a>
+        <a href="caso-real.html" class="btn btn-primary">Siguiente: Caso Real Completo (12 Fases) →</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/shared.js"></script>
+  <script>
+    (function () {
+      const btn = document.getElementById("api-send");
+      const resp = document.getElementById("api-response");
+      const status = document.getElementById("api-status");
+
+      btn.addEventListener("click", () => {
+        const vals = {
+          sepal_length: parseFloat(document.getElementById("api-sl").value),
+          sepal_width: parseFloat(document.getElementById("api-sw").value),
+          petal_length: parseFloat(document.getElementById("api-pl").value),
+          petal_width: parseFloat(document.getElementById("api-pw").value)
+        };
+
+        const errors = [];
+        Object.entries(vals).forEach(([k, v]) => {
+          if (isNaN(v)) errors.push({ loc: ["body", k], msg: "Input should be a valid number" });
+          else if (v <= 0 || v > 10) errors.push({ loc: ["body", k], msg: "Input should be > 0 and <= 10" });
+        });
+
+        if (errors.length) {
+          status.className = "badge badge-danger";
+          status.textContent = "422 Unprocessable Entity";
+          resp.style.color = "#fca5a5";
+          resp.textContent = JSON.stringify({ detail: errors }, null, 2);
+          return;
+        }
+
+        status.className = "badge badge-success";
+        status.textContent = "200 OK";
+        resp.style.color = "#86efac";
+
+        let especie = "versicolor", conf = 0.87;
+        if (vals.petal_length < 2.5) { especie = "setosa"; conf = 0.98; }
+        else if (vals.petal_length > 4.8 || vals.petal_width > 1.7) { especie = "virginica"; conf = 0.94; }
+
+        resp.textContent = JSON.stringify({
+          especie,
+          confianza: conf,
+          probabilidades: {
+            setosa: especie === "setosa" ? conf : 0.02,
+            versicolor: especie === "versicolor" ? conf : 0.04,
+            virginica: especie === "virginica" ? conf : 0.02
+          }
+        }, null, 2);
+      });
+    })();
+  </script>
+</body>
+</html>
