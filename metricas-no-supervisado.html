@@ -61,25 +61,31 @@
         </div>
       </div>
 
-      <h2>2. Métricas de PCA y Detección de Anomalías</h2>
+      <h2>2. Métricas de PCA y Detección de Anomalías (Ejemplos Visuales)</h2>
       <div class="grid-2">
         <div class="card">
           <div class="card-title">📉 PCA: Varianza Explicada y Kaiser</div>
           <p class="card-desc">Ejemplo con autovalores: <code>[2.7, 1.5, 0.9, 0.5, 0.25, 0.15]</code> (suman 6,0):</p>
-          <ul style="font-size:0.88rem; margin-bottom:0;">
+          <ul style="font-size:0.88rem; margin-bottom:0.75rem;">
             <li><strong>% Varianza PC1:</strong> 2,7 / 6,0 = <strong>45%</strong>.</li>
             <li><strong>Varianza acumulada (PC1+PC2):</strong> (2,7 + 1,5) / 6,0 = <strong>70%</strong>.</li>
             <li><strong>Criterio de Kaiser (&gt; 1):</strong> Solo PC1 (2,7) y PC2 (1,5) superan 1 → conservamos <strong>2 componentes</strong>.</li>
           </ul>
+          <div class="canvas-wrap">
+            <canvas id="pca-scree-canvas" width="420" height="220"></canvas>
+          </div>
         </div>
         <div class="card">
           <div class="card-title">🚨 Anomalías: ROC-AUC vs Average Precision</div>
           <p class="card-desc">Caso real <em>Tiroides</em> (ML06, solo 2,5% de anomalías):</p>
-          <ul style="font-size:0.88rem; margin-bottom:0;">
+          <ul style="font-size:0.88rem; margin-bottom:0.75rem;">
             <li><strong>ROC-AUC = 0,97</strong> (parece casi perfecto porque hay muchos sanos fáciles).</li>
             <li><strong>Average Precision (PR-AUC) = 0,41</strong> (revela que hay bastantes falsas alarmas).</li>
             <li><strong>Precision@k:</strong> Si solo puedes revisar 50 casos al mes, mide cuántos de esos 50 son anomalías reales.</li>
           </ul>
+          <div class="canvas-wrap">
+            <canvas id="roc-pr-canvas" width="420" height="220"></canvas>
+          </div>
         </div>
       </div>
 
@@ -174,6 +180,120 @@ print("Varianza acumulada:", pca.explained_variance_ratio_.cumsum())</code></pre
 
       kIn.addEventListener("input", render);
       render();
+    })();
+
+    // Visual 2: PCA Scree Plot + Cumulative Variance
+    (function () {
+      const c = document.getElementById("pca-scree-canvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const eig = [2.7, 1.5, 0.9, 0.5, 0.25, 0.15];
+      const total = 6.0;
+      const pct = eig.map(v => (v / total) * 100);
+      const cum = [];
+      pct.reduce((acc, v, i) => (cum[i] = acc + v), 0);
+
+      const W = c.width, H = c.height, padL = 38, padR = 20, padT = 26, padB = 30;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const bw = (pw / eig.length) * 0.6;
+      const step = pw / eig.length;
+
+      // 80% threshold line
+      const y80 = padT + ph * (1 - 0.8);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(padL, y80); ctx.lineTo(W - padR, y80); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#d97706";
+      ctx.font = "10px sans-serif";
+      ctx.fillText("80% var.", padL + 4, y80 - 4);
+
+      // Bars
+      pct.forEach((p, i) => {
+        const x = padL + i * step + (step - bw) / 2;
+        const bh = (p / 100) * ph;
+        const kaiser = eig[i] > 1;
+        ctx.fillStyle = kaiser ? "rgba(79, 70, 229, 0.85)" : "rgba(148, 163, 184, 0.6)";
+        ctx.fillRect(x, padT + ph - bh, bw, bh);
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`PC${i + 1}`, x + bw / 2, H - 10);
+        ctx.fillText(`${p.toFixed(0)}%`, x + bw / 2, padT + ph - bh - 4);
+      });
+
+      // Cumulative line
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      cum.forEach((cv, i) => {
+        const x = padL + i * step + step / 2;
+        const y = padT + ph * (1 - cv / 100);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      cum.forEach((cv, i) => {
+        const x = padL + i * step + step / 2;
+        const y = padT + ph * (1 - cv / 100);
+        ctx.fillStyle = "#10b981";
+        ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("■ Kaiser (>1)   — Varianza acumulada (%)", padL, 15);
+    })();
+
+    // Visual 3: ROC-AUC vs PR-AUC comparison
+    (function () {
+      const c = document.getElementById("roc-pr-canvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const W = c.width, H = c.height, pad = 34;
+      const pw = W - 2 * pad, ph = H - 2 * pad;
+
+      // Axes
+      ctx.strokeStyle = "#94a3b8";
+      ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, H - pad); ctx.lineTo(W - pad, H - pad); ctx.stroke();
+
+      // Diagonal (random ROC)
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad, H - pad); ctx.lineTo(W - pad, pad); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // ROC curve (AUC ~ 0.97)
+      ctx.strokeStyle = "#4f46e5";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const rocPts = [[0,0],[0.02,0.55],[0.05,0.82],[0.12,0.93],[0.25,0.97],[0.6,0.99],[1,1]];
+      rocPts.forEach(([x, y], i) => {
+        const px = pad + x * pw, py = H - pad - y * ph;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // PR curve (AP ~ 0.41)
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const prPts = [[0,1],[0.15,0.75],[0.35,0.52],[0.55,0.38],[0.75,0.22],[0.9,0.10],[1,0.03]];
+      prPts.forEach(([x, y], i) => {
+        const px = pad + x * pw, py = H - pad - y * ph;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      ctx.font = "11px sans-serif";
+      ctx.fillStyle = "#4f46e5";
+      ctx.fillText("— ROC (AUC = 0.97)", pad + 8, 18);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillText("— Precision-Recall (AP = 0.41)", pad + 145, 18);
+      ctx.fillStyle = "#64748b";
+      ctx.fillText("FPR / Recall (0 → 1)", W / 2 - 45, H - 10);
     })();
   </script>
 </body>
